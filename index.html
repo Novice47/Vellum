@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="paper">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vellum — Literary Reading Sanctuary</title>
+  <meta name="description" content="A serene, finely typeset digital reading sanctuary for enduring English novels." />
+
+  <!-- Literary Typography: Cormorant Garamond, Newsreader, Libre Baskerville, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Subtle Paper Grain Texture Overlay -->
+  <div class="paper-grain" aria-hidden="true"></div>
+
+  <!-- Reading Progress Hairline (Reader Mode) -->
+  <div class="reading-progress-track" id="readingProgressTrack" aria-hidden="true">
+    <div class="reading-progress-fill" id="readingProgressFill"></div>
+  </div>
+
+  <!-- ======================== GLOBAL NAVIGATION ======================== -->
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+      <div class="header-left">
+        <button class="brand-btn" id="brandHomeBtn" aria-label="Return to Vellum Library">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M5 6.5C5 5.1 6.1 4 7.5 4H13v19H7.5A2.5 2.5 0 0 1 5 20.5v-14Z"/>
+              <path d="M23 6.5C23 5.1 21.9 4 20.5 4H15v19h5.5a2.5 2.5 0 0 0 2.5-2.5v-14Z"/>
+              <path d="M13 7h2M13 20h2" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="brand-name">Vellum</span>
+          <span class="brand-edition">Public Library</span>
+        </button>
+      </div>
+
+      <nav class="header-nav" aria-label="Primary navigation">
+        <button class="nav-pill active" data-view="library" id="navLibraryBtn">Library</button>
+        <button class="nav-pill" data-view="stacks" id="navStacksBtn">
+          Open Stacks <span class="count-badge" id="stacksCountBadge">2.2k+</span>
+        </button>
+        <button class="nav-pill" data-view="shelf" id="navShelfBtn">
+          My Shelf <span class="count-badge" id="shelfCountBadge">0</span>
+        </button>
+        <button class="nav-pill" id="resumeReadingHeaderBtn" hidden>
+          <span class="pulse-dot" aria-hidden="true"></span>
+          Resume
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-btn" id="openSearchBtn" title="Search library (/)" aria-label="Search library">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <span class="kbd-hint">/</span>
+        </button>
+
+        <div class="theme-switcher" role="group" aria-label="Color theme">
+          <button class="theme-swatch active" data-theme-choice="paper" title="Paper" aria-label="Paper light theme"></button>
+          <button class="theme-swatch" data-theme-choice="sepia" title="Sepia" aria-label="Sepia parchment theme"></button>
+          <button class="theme-swatch" data-theme-choice="twilight" title="Twilight" aria-label="Twilight slate theme"></button>
+          <button class="theme-swatch" data-theme-choice="nocturne" title="Nocturne" aria-label="Nocturne dark theme"></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================== LIBRARY & SHELF VIEW ======================== -->
+  <main class="library-view" id="libraryView">
+    <!-- Editorial Hero Spotlight -->
+    <section class="hero-section" id="heroSection">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="eyebrow-ornament">❦</span>
+            <span>Curated Folio · Featured Edition</span>
+          </div>
+          <h1 class="hero-title" id="heroTitle">The Great Gatsby</h1>
+          <p class="hero-author" id="heroAuthor">by F. Scott Fitzgerald · 1925</p>
+          <blockquote class="hero-quote" id="heroQuote">
+            “So we beat on, boats against the current, borne back ceaselessly into the past.”
+          </blockquote>
+          <p class="hero-synopsis" id="heroSynopsis">
+            A luminous portrait of the Jazz Age, where Long Island mansions glitter over the bay and one man's boundless devotion collides with the careless shimmer of old wealth.
+          </p>
+          <div class="hero-cta-row">
+            <button class="btn-primary" id="heroReadBtn">
+              <span>Begin Reading</span>
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M5 12h14M13 5l7 7-7 7"/>
+              </svg>
+            </button>
+            <button class="btn-secondary" id="heroInspectBtn">Inspect Edition</button>
+            <button class="btn-ghost" id="heroRotateBtn" title="Spotlight another classic">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                <path d="M3 3v5h5"/>
+                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                <path d="M16 16h5v5"/>
+              </svg>
+              <span>Another Spotlight</span>
+            </button>
+          </div>
+          <div class="hero-stats-bar">
+            <div class="stat-item">
+              <span class="stat-val" id="statBooksCount">12</span>
+              <span class="stat-lbl">Curated Editions</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+              <span class="stat-val" id="statOpenStacksCount">2,200+</span>
+              <span class="stat-lbl">Free Library API</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+              <span class="stat-val" id="statMinutesRead">0m</span>
+              <span class="stat-lbl">Time Read</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+              <span class="stat-val" id="statHighlightsCount">0</span>
+              <span class="stat-lbl">Margin Notes</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-stage" id="heroStage">
+          <!-- Interactive 3D Showcase Book rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Continue Reading Ribbon -->
+    <section class="continue-section" id="continueSection" hidden>
+      <div class="section-header-compact">
+        <h2 class="section-label">Continue Reading</h2>
+        <span class="section-sub" id="continueSub">Pick up where you left off</span>
+      </div>
+      <div class="continue-grid" id="continueGrid"></div>
+    </section>
+
+    <!-- Discovery Toolbar -->
+    <section class="catalog-section" id="catalogSection">
+      <div class="catalog-header">
+        <div>
+          <h2 class="catalog-title" id="catalogHeading">The Collection</h2>
+          <p class="catalog-subtitle" id="catalogSubheading">Twelve enduring English novels, typeset for unhurried reading.</p>
+        </div>
+
+        <div class="catalog-controls">
+          <div class="search-field">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m20 20-3.5-3.5"></path>
+            </svg>
+            <input type="search" id="searchInput" placeholder="Search title, author, or theme…" autocomplete="off" />
+          </div>
+
+          <select id="sortSelect" class="sort-select" aria-label="Sort novels">
+            <option value="curated">Curated Order</option>
+            <option value="year-asc">Earliest Published</option>
+            <option value="year-desc">Latest Published</option>
+            <option value="title">Title (A–Z)</option>
+            <option value="shortest">Shortest Read</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Genre Filter Pills -->
+      <div class="genre-tabs" id="genreTabs" role="tablist" aria-label="Filter by genre">
+        <button class="genre-pill active" data-genre="all" role="tab" aria-selected="true">All Editions</button>
+        <button class="genre-pill" data-genre="Gothic & Mystery" role="tab">Gothic &amp; Mystery</button>
+        <button class="genre-pill" data-genre="Romance & Society" role="tab">Romance &amp; Society</button>
+        <button class="genre-pill" data-genre="Victorian & Historical" role="tab">Victorian &amp; Historical</button>
+        <button class="genre-pill" data-genre="Adventure & Fantasy" role="tab">Adventure &amp; Fantasy</button>
+        <button class="genre-pill" data-genre="Modern & Philosophical" role="tab">Modern &amp; Philosophical</button>
+      </div>
+
+      <!-- Novels Grid -->
+      <div class="novels-grid" id="novelsGrid"></div>
+
+      <!-- Empty State -->
+      <div class="empty-state" id="emptyState" hidden>
+        <div class="empty-ornament">❦</div>
+        <h3 id="emptyTitle">No matching editions found</h3>
+        <p id="emptyDesc">Try clearing your search or switching genres to explore the full shelf.</p>
+        <button class="btn-secondary" id="resetFiltersBtn">Reset Filters</button>
+      </div>
+    </section>
+
+    <!-- Open Stacks: Live Public Domain Free Books Library (Archive.org / Project Gutenberg) -->
+    <section class="open-stacks-section" id="openStacksSection">
+      <div class="catalog-header">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px;">
+            <span class="eyebrow-ornament">❦</span>
+            <span>Open Stacks · Live Public Domain Library</span>
+          </div>
+          <h2 class="catalog-title" id="stacksHeading">World Classics Archive</h2>
+          <p class="catalog-subtitle" id="stacksSubheading">
+            Stream full-length English classics live from Project Gutenberg &amp; Internet Archive.
+          </p>
+        </div>
+
+        <div class="catalog-controls" id="stacksControls">
+          <div class="search-field">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m20 20-3.5-3.5"></path>
+            </svg>
+            <input type="search" id="stacksSearchInput" placeholder="Search 2,200+ classics (e.g. Austen, Dracula)…" autocomplete="off" />
+          </div>
+          <button class="btn-secondary" id="stacksSearchBtn">Search Archive</button>
+          <button class="btn-primary" id="browseAllStacksBtn">Explore All Stacks →</button>
+        </div>
+      </div>
+
+      <!-- Topic Shelves -->
+      <div class="genre-tabs" id="stacksTopicTabs" role="tablist" aria-label="Library topic shelves">
+        <button class="genre-pill active" data-topic="popular" role="tab" aria-selected="true">Most Read</button>
+        <button class="genre-pill" data-topic="Mystery" role="tab">Mystery &amp; Detective</button>
+        <button class="genre-pill" data-topic="Horror" role="tab">Gothic &amp; Horror</button>
+        <button class="genre-pill" data-topic="Romance" role="tab">Romance</button>
+        <button class="genre-pill" data-topic="Adventure" role="tab">Adventure &amp; Sea</button>
+        <button class="genre-pill" data-topic="Science fiction" role="tab">Science Fiction</button>
+        <button class="genre-pill" data-topic="Historical" role="tab">Historical</button>
+        <button class="genre-pill" data-topic="Short stories" role="tab">Short Stories</button>
+      </div>
+
+      <div class="stacks-status-bar" id="stacksStatusBar">
+        <span id="stacksCountLabel">Connecting to Open Stacks…</span>
+        <span class="stacks-api-badge">Live API · Project Gutenberg Archive</span>
+      </div>
+
+      <div class="novels-grid" id="stacksGrid"></div>
+
+      <div class="stacks-load-more-row" id="stacksLoadMoreRow" hidden>
+        <button class="btn-secondary" id="stacksLoadMoreBtn">Load More Books from Archive</button>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <span class="footer-mark">Vellum</span>
+          <span>A quiet sanctuary for English prose · Offline-ready · Local progress &amp; margin notes</span>
+        </div>
+        <div class="footer-shortcuts">
+          <span><kbd>/</kbd> Search</span>
+          <span><kbd>←</kbd> <kbd>→</kbd> Chapters</span>
+          <span><kbd>S</kbd> Typography</span>
+          <span><kbd>F</kbd> Focus Mode</span>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- ======================== READER SANCTUARY VIEW ======================== -->
+  <section class="reader-view" id="readerView" hidden aria-label="Novel Reader">
+    <!-- Floating Reader Top Bar -->
+    <div class="reader-toolbar" id="readerToolbar">
+      <div class="reader-toolbar-left">
+        <button class="reader-btn" id="exitReaderBtn" title="Back to Library (Esc)">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+          <span>Library</span>
+        </button>
+        <div class="reader-book-crumb">
+          <span class="crumb-title" id="readerBookTitle">Novel Title</span>
+          <span class="crumb-sep">·</span>
+          <span class="crumb-chapter" id="readerChapterLabel">Chapter I</span>
+        </div>
+      </div>
+
+      <div class="reader-toolbar-right">
+        <button class="reader-icon-btn" id="toggleTocBtn" title="Table of Contents (T)" aria-label="Table of Contents">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M4 6h16M4 12h12M4 18h14"/>
+          </svg>
+          <span class="btn-label">Chapters</span>
+        </button>
+
+        <button class="reader-icon-btn" id="toggleNotesBtn" title="Margin Notes & Highlights (N)" aria-label="Margin Notes">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M12 20h9"/>
+            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+          </svg>
+          <span class="btn-label">Notes</span>
+          <span class="mini-badge" id="readerNotesCount" hidden>0</span>
+        </button>
+
+        <button class="reader-icon-btn" id="toggleBookmarkBtn" title="Bookmark Chapter (B)" aria-label="Bookmark chapter">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z"/>
+          </svg>
+        </button>
+
+        <button class="reader-icon-btn" id="toggleAmbientBtn" title="Ambient Soundscape" aria-label="Ambient soundscape">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M11 5 6 9H2v6h4l5 4V5Z"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+        </button>
+
+        <button class="reader-icon-btn" id="toggleFocusModeBtn" title="Focus Spotlight (F)" aria-label="Toggle focus mode">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M3 12h2M19 12h2M12 3v2M12 19v2"/>
+          </svg>
+        </button>
+
+        <button class="reader-icon-btn" id="toggleTypographyBtn" title="Typography & Theme (S)" aria-label="Typography settings">
+          <span class="aa-glyph">Aa</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Typeset Reading Column -->
+    <article class="reader-article" id="readerArticle">
+      <div class="chapter-header">
+        <div class="chapter-roman" id="chapterRoman">CHAPTER I</div>
+        <h1 class="chapter-title" id="chapterTitle">The Beginning</h1>
+        <div class="chapter-meta" id="chapterMeta">
+          <span id="chapterReadTime">5 min read</span>
+          <span>·</span>
+          <span id="chapterWordCount">840 words</span>
+        </div>
+        <div class="chapter-divider" aria-hidden="true"><span>❦</span></div>
+      </div>
+
+      <div class="prose-container" id="proseContainer">
+        <!-- Paragraphs dynamically rendered here -->
+      </div>
+
+      <!-- End of Chapter Ornament & Next/Prev Navigation -->
+      <div class="chapter-end">
+        <div class="end-ornament" aria-hidden="true">✦ &nbsp; ✦ &nbsp; ✦</div>
+        <p class="chapter-completion-note" id="chapterCompletionNote"></p>
+        <div class="chapter-nav-buttons">
+          <button class="chapter-nav-btn prev" id="prevChapterBtn">
+            <span class="nav-dir">← Previous</span>
+            <span class="nav-chap-name" id="prevChapterName"></span>
+          </button>
+          <button class="chapter-nav-btn next" id="nextChapterBtn">
+            <span class="nav-dir">Next Chapter →</span>
+            <span class="nav-chap-name" id="nextChapterName"></span>
+          </button>
+        </div>
+      </div>
+    </article>
+
+    <!-- Bottom Floating Status Pill -->
+    <div class="reader-status-pill" id="readerStatusPill">
+      <span id="statusChapterPos">Ch. 1 / 5</span>
+      <span class="status-dot">·</span>
+      <span id="statusScrollPct">0%</span>
+      <span class="status-dot">·</span>
+      <span id="statusTimeLeft">5 min left</span>
+    </div>
+  </section>
+
+  <!-- ======================== DRAWERS & POPOVERS ======================== -->
+
+  <!-- Typography & Appearance Popover -->
+  <aside class="floating-panel typography-panel" id="typographyPanel" hidden aria-label="Typography Settings">
+    <div class="panel-header">
+      <h3>Reading Preferences</h3>
+      <button class="close-panel-btn" data-close-panel="typographyPanel" aria-label="Close">×</button>
+    </div>
+
+    <div class="pref-group">
+      <label class="pref-label">Paper Theme</label>
+      <div class="theme-pills-grid">
+        <button class="theme-option active" data-theme-choice="paper">
+          <span class="swatch-preview paper">Aa</span>
+          <span>Paper</span>
+        </button>
+        <button class="theme-option" data-theme-choice="sepia">
+          <span class="swatch-preview sepia">Aa</span>
+          <span>Sepia</span>
+        </button>
+        <button class="theme-option" data-theme-choice="twilight">
+          <span class="swatch-preview twilight">Aa</span>
+          <span>Twilight</span>
+        </button>
+        <button class="theme-option" data-theme-choice="nocturne">
+          <span class="swatch-preview nocturne">Aa</span>
+          <span>Nocturne</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="pref-group">
+      <label class="pref-label">Typeface</label>
+      <div class="font-options">
+        <button class="font-choice active" data-font="newsreader">
+          <span style="font-family: 'Newsreader', Georgia, serif;">Newsreader</span>
+          <small>Editorial Serif</small>
+        </button>
+        <button class="font-choice" data-font="baskerville">
+          <span style="font-family: 'Libre Baskerville', Georgia, serif;">Baskerville</span>
+          <small>Classic Print</small>
+        </button>
+        <button class="font-choice" data-font="cormorant">
+          <span style="font-family: 'Cormorant Garamond', Georgia, serif;">Garamond</span>
+          <small>Literary</small>
+        </button>
+        <button class="font-choice" data-font="sans">
+          <span style="font-family: 'Inter', sans-serif;">Inter</span>
+          <small>Clean Sans</small>
+        </button>
+      </div>
+    </div>
+
+    <div class="pref-group">
+      <div class="pref-row-between">
+        <label class="pref-label" for="fontSizeRange">Text Size</label>
+        <span class="pref-value" id="fontSizeVal">19px</span>
+      </div>
+      <div class="stepper-row">
+        <button class="stepper-btn" id="fontDecBtn" aria-label="Decrease text size">A−</button>
+        <input type="range" id="fontSizeRange" min="15" max="26" step="1" value="19" />
+        <button class="stepper-btn" id="fontIncBtn" aria-label="Increase text size">A+</button>
+      </div>
+    </div>
+
+    <div class="pref-group">
+      <div class="pref-row-between">
+        <label class="pref-label" for="lineHeightRange">Line Spacing</label>
+        <span class="pref-value" id="lineHeightVal">1.78</span>
+      </div>
+      <input type="range" id="lineHeightRange" min="1.45" max="2.15" step="0.05" value="1.78" />
+    </div>
+
+    <div class="pref-group">
+      <label class="pref-label">Measure &amp; Alignment</label>
+      <div class="segmented-row">
+        <button class="seg-btn" data-width="narrow">Focused</button>
+        <button class="seg-btn active" data-width="balanced">Balanced</button>
+        <button class="seg-btn" data-width="wide">Wide</button>
+      </div>
+      <div class="segmented-row mt-8">
+        <button class="seg-btn active" data-align="left">Ragged Right</button>
+        <button class="seg-btn" data-align="justify">Book Justified</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Ambient Soundscape Panel -->
+  <aside class="floating-panel ambient-panel" id="ambientPanel" hidden aria-label="Ambient Soundscape">
+    <div class="panel-header">
+      <h3>Reading Atmosphere</h3>
+      <button class="close-panel-btn" data-close-panel="ambientPanel" aria-label="Close">×</button>
+    </div>
+    <p class="panel-note">Synthesized gently in-browser for uninterrupted deep reading.</p>
+    <div class="sound-options">
+      <button class="sound-chip active" data-sound="off">Silence</button>
+      <button class="sound-chip" data-sound="rain">Soft Rain</button>
+      <button class="sound-chip" data-sound="fire">Hearth Warmth</button>
+      <button class="sound-chip" data-sound="brown">Quiet Study</button>
+    </div>
+    <div class="pref-group mt-12">
+      <div class="pref-row-between">
+        <label class="pref-label" for="ambientVolRange">Volume</label>
+        <span class="pref-value" id="ambientVolVal">35%</span>
+      </div>
+      <input type="range" id="ambientVolRange" min="0" max="100" value="35" />
+    </div>
+  </aside>
+
+  <!-- Slide-Over Table of Contents Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="slide-drawer left" id="tocDrawer" hidden aria-label="Table of Contents">
+    <div class="drawer-header">
+      <div>
+        <span class="drawer-kicker">Table of Contents</span>
+        <h3 id="tocBookTitle">Book Title</h3>
+      </div>
+      <button class="close-panel-btn" id="closeTocBtn" aria-label="Close Table of Contents">×</button>
+    </div>
+    <div class="toc-progress-summary" id="tocProgressSummary">0 of 5 chapters read</div>
+    <ol class="toc-list" id="tocList"></ol>
+  </aside>
+
+  <!-- Slide-Over Margin Notes & Highlights Drawer -->
+  <aside class="slide-drawer right" id="notesDrawer" hidden aria-label="Margin Notes and Highlights">
+    <div class="drawer-header">
+      <div>
+        <span class="drawer-kicker">Commonplace Book</span>
+        <h3>Highlights &amp; Notes</h3>
+      </div>
+      <button class="close-panel-btn" id="closeNotesBtn" aria-label="Close Notes">×</button>
+    </div>
+    <div class="notes-list" id="notesList"></div>
+  </aside>
+
+  <!-- Text Selection Floating Action Bar -->
+  <div class="selection-popover" id="selectionPopover" hidden role="toolbar" aria-label="Passage actions">
+    <button class="sel-dot gold" data-hl-color="gold" title="Highlight Amber"></button>
+    <button class="sel-dot rose" data-hl-color="rose" title="Highlight Rose"></button>
+    <button class="sel-dot sage" data-hl-color="sage" title="Highlight Sage"></button>
+    <span class="sel-sep"></span>
+    <button class="sel-action" id="addNoteFromSelBtn">Note</button>
+    <button class="sel-action" id="defineWordBtn">Define</button>
+    <button class="sel-action" id="copyQuoteBtn">Copy</button>
+  </div>
+
+  <!-- Margin Note Modal -->
+  <div class="modal-backdrop" id="noteModalBackdrop" hidden>
+    <div class="modal-card small" role="dialog" aria-modal="true" aria-labelledby="noteModalTitle">
+      <div class="modal-header">
+        <h3 id="noteModalTitle">Add Margin Note</h3>
+        <button class="close-panel-btn" id="closeNoteModalBtn" aria-label="Close">×</button>
+      </div>
+      <blockquote class="note-excerpt" id="noteModalExcerpt"></blockquote>
+      <textarea id="noteModalTextarea" rows="4" placeholder="Write your reflection, literary connection, or thought…"></textarea>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="cancelNoteBtn">Cancel</button>
+        <button class="btn-primary" id="saveNoteBtn">Save to Margin</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Book Dossier Inspection Modal -->
+  <div class="modal-backdrop" id="dossierBackdrop" hidden>
+    <div class="modal-card dossier" role="dialog" aria-modal="true" aria-labelledby="dossierTitle">
+      <button class="modal-close-floating" id="closeDossierBtn" aria-label="Close book details">×</button>
+      <div class="dossier-layout" id="dossierContent"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="novels-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
