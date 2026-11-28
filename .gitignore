@@ -1,0 +1,4 @@
+pdfs/
+extracted_books/
+__pycache__/
+*.pyc
