@@ -419,8 +419,19 @@
         </div>
       </div>
 
-      <div class="prose-container" id="proseContainer">
-        <!-- Paragraphs dynamically rendered here -->
+      <div class="book-viewport" id="bookViewport">
+        <div class="book-clip" id="bookClip">
+          <div class="prose-container" id="proseContainer">
+            <!-- Paragraphs dynamically rendered here -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Book Page Turn Bar (1-Page & 2-Page Spread Modes) -->
+      <div class="book-pagination-bar" id="bookPaginationBar" hidden>
+        <button class="btn-secondary" id="prevPageBtn">← Prev Page</button>
+        <span class="book-page-indicator" id="bookPageIndicator">Page 1 of 1</span>
+        <button class="btn-secondary" id="nextPageBtn">Next Page →</button>
       </div>
 
       <!-- End of Chapter Ornament & Next/Prev Navigation -->
@@ -447,6 +458,12 @@
       <span id="statusScrollPct">0%</span>
       <span class="status-dot">·</span>
       <span id="statusTimeLeft">5 min left</span>
+      <span class="status-dot">·</span>
+      <div class="pill-layout-switch" role="group" aria-label="Page presentation">
+        <button class="pill-layout-btn active" data-layout="scroll" title="Continuous Scroll">Scroll</button>
+        <button class="pill-layout-btn" data-layout="page1" title="1 Page at a time">1 Page</button>
+        <button class="pill-layout-btn" data-layout="page2" title="2 Pages side-by-side">2 Pages</button>
+      </div>
     </div>
   </section>
 
@@ -535,8 +552,9 @@
         <button class="seg-btn" data-align="justify">Book Justified</button>
       </div>
       <div class="segmented-row mt-8">
-        <button class="seg-btn active" data-layout="single">Single Page</button>
-        <button class="seg-btn" data-layout="spread">2-Page Spread</button>
+        <button class="seg-btn active" data-layout="scroll">Scroll</button>
+        <button class="seg-btn" data-layout="page1">1 Page</button>
+        <button class="seg-btn" data-layout="page2">2-Page Book</button>
       </div>
     </div>
   </aside>

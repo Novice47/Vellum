@@ -46,7 +46,7 @@
       lineHeight: 1.78,
       width: 'balanced',
       align: 'left',
-      layout: 'single'
+      layout: 'scroll'
     },
     shelf: [],
     progress: {},
@@ -95,6 +95,10 @@
   let translatedParagraphOverrides = {}; // { [pIdx]: { text, provider } }
   let cpActiveTab = 'highlights';
   let pendingVocab = null;
+  let currentPageIdx = 0;
+  let totalPages = 1;
+  let pageStridePx = 0;
+  let pagesPerView = 1;
   let toastTimeout = null;
 
   /* ---------- DOM References ---------- */
@@ -193,7 +197,13 @@
     translationBannerText: $('translationBannerText'),
     translateChapterNowBtn: $('translateChapterNowBtn'),
     restoreOriginalBtn: $('restoreOriginalBtn'),
+    bookViewport: $('bookViewport'),
+    bookClip: $('bookClip'),
     proseContainer: $('proseContainer'),
+    bookPaginationBar: $('bookPaginationBar'),
+    prevPageBtn: $('prevPageBtn'),
+    nextPageBtn: $('nextPageBtn'),
+    bookPageIndicator: $('bookPageIndicator'),
     chapterCompletionNote: $('chapterCompletionNote'),
     prevChapterBtn: $('prevChapterBtn'),
     prevChapterName: $('prevChapterName'),
@@ -400,8 +410,16 @@
     saveState();
   }
 
+  function getNormalizedLayout() {
+    const raw = state.prefs.layout || 'scroll';
+    if (raw === 'single') return 'scroll';
+    if (raw === 'spread') return 'page2';
+    return raw;
+  }
+
   function applyTypographyPrefs() {
-    const { font, size, lineHeight, width, align, layout = 'single' } = state.prefs;
+    const { font, size, lineHeight, width, align } = state.prefs;
+    const layout = getNormalizedLayout();
     const fontMap = {
       newsreader: "'Newsreader', 'Georgia', serif",
       baskerville: "'Libre Baskerville', 'Georgia', serif",
@@ -420,10 +438,6 @@
     root.setProperty('--reader-lh', String(lineHeight));
     root.setProperty('--reader-measure', widthMap[width] || '66ch');
     root.setProperty('--reader-align', align);
-
-    const isSpread = layout === 'spread' && currentLang === 'en';
-    els.readerArticle?.classList.toggle('is-spread', isSpread);
-    els.proseContainer?.classList.toggle('is-spread', isSpread);
 
     // Sync UI controls
     els.fontSizeRange.value = size;
@@ -445,6 +459,9 @@
     });
 
     saveState();
+    if (currentView === 'reader') {
+      layoutBookPages({ resetPage: false });
+    }
   }
 
   /* ---------- 3D Cover Renderer ---------- */
@@ -1329,11 +1346,104 @@
 
     updateScrollMetrics();
     updateTimerStatsDisplay();
+    layoutBookPages({ resetPage: true });
 
     if (pendingJumpQuote) {
       const targetQuote = pendingJumpQuote;
       pendingJumpQuote = null;
       scrollToPassageInChapter(targetQuote);
+    }
+  }
+
+  function layoutBookPages({ resetPage = false } = {}) {
+    if (!els.bookViewport || !els.proseContainer) return;
+    const layout = getNormalizedLayout();
+    const isPaginated = (layout === 'page1' || layout === 'page2') && !bilingualMode;
+
+    els.readerArticle.classList.toggle('is-page1', layout === 'page1' && !bilingualMode);
+    els.readerArticle.classList.toggle('is-page2', layout === 'page2' && !bilingualMode);
+    els.bookViewport.classList.toggle('is-paginated', isPaginated);
+    els.bookViewport.classList.toggle('is-page2', layout === 'page2' && !bilingualMode);
+    els.proseContainer.classList.toggle('is-paginated', isPaginated);
+    els.bookPaginationBar.hidden = !isPaginated;
+
+    if (!isPaginated) {
+      els.proseContainer.style.columnWidth = '';
+      els.proseContainer.style.columnGap = '';
+      els.proseContainer.style.transform = '';
+      currentPageIdx = 0;
+      totalPages = 1;
+      updateScrollMetrics();
+      return;
+    }
+
+    if (resetPage) currentPageIdx = 0;
+
+    pagesPerView = (layout === 'page2' && window.innerWidth > 900) ? 2 : 1;
+    const innerW = Math.max(240, (els.bookClip ? els.bookClip.clientWidth : els.bookViewport.clientWidth));
+    const gap = pagesPerView === 2 ? 64 : 48;
+    const colW = pagesPerView === 2 ? Math.floor((innerW - gap) / 2) : innerW;
+
+    els.proseContainer.style.columnWidth = `${colW}px`;
+    els.proseContainer.style.columnGap = `${gap}px`;
+    els.proseContainer.style.transform = 'translateX(0px)';
+
+    pageStridePx = colW + gap;
+    totalPages = Math.max(1, Math.round((els.proseContainer.scrollWidth + gap) / pageStridePx));
+    if (currentPageIdx >= totalPages) currentPageIdx = Math.max(0, totalPages - pagesPerView);
+    if (pagesPerView === 2 && currentPageIdx % 2 !== 0) currentPageIdx = Math.max(0, currentPageIdx - 1);
+
+    applyBookPageOffset();
+  }
+
+  function applyBookPageOffset() {
+    if (!els.bookViewport.classList.contains('is-paginated')) return;
+    els.proseContainer.style.transform = `translateX(-${currentPageIdx * pageStridePx}px)`;
+
+    const book = findBookById(activeBookId);
+    const endPage = Math.min(totalPages, currentPageIdx + pagesPerView);
+    els.bookPageIndicator.textContent = pagesPerView === 2 && endPage > currentPageIdx + 1
+      ? `Pages ${currentPageIdx + 1}–${endPage} of ${totalPages}`
+      : `Page ${currentPageIdx + 1} of ${totalPages}`;
+
+    const atStart = currentPageIdx <= 0;
+    const atEnd = currentPageIdx + pagesPerView >= totalPages;
+    els.prevPageBtn.disabled = atStart && activeChapterIdx <= 0;
+    els.nextPageBtn.disabled = atEnd && (!book || activeChapterIdx >= book.chapters.length - 1);
+    els.prevPageBtn.textContent = atStart && activeChapterIdx > 0 ? '← Prev Chapter' : '← Prev Page';
+    els.nextPageBtn.textContent = atEnd && book && activeChapterIdx < book.chapters.length - 1 ? 'Next Chapter →' : 'Next Page →';
+
+    const pct = Math.min(100, Math.max(0, Math.round((endPage / totalPages) * 100)));
+    els.readingProgressFill.style.width = `${pct}%`;
+    els.statusScrollPct.textContent = `${pct}%`;
+    const prog = state.progress[activeBookId];
+    if (prog) {
+      prog.scrollPct = pct;
+      prog.lastReadAt = Date.now();
+      if (pct >= 88 && !prog.completedChapters.includes(activeChapterIdx)) {
+        prog.completedChapters.push(activeChapterIdx);
+      }
+      saveState();
+    }
+  }
+
+  function turnBookPage(direction) {
+    if (!els.bookViewport.classList.contains('is-paginated')) return;
+    const book = findBookById(activeBookId);
+    if (direction > 0) {
+      if (currentPageIdx + pagesPerView < totalPages) {
+        currentPageIdx += pagesPerView;
+        applyBookPageOffset();
+      } else if (book && activeChapterIdx < book.chapters.length - 1) {
+        goToChapter(activeChapterIdx + 1);
+      }
+    } else if (direction < 0) {
+      if (currentPageIdx > 0) {
+        currentPageIdx = Math.max(0, currentPageIdx - pagesPerView);
+        applyBookPageOffset();
+      } else if (activeChapterIdx > 0) {
+        goToChapter(activeChapterIdx - 1);
+      }
     }
   }
 
@@ -2402,6 +2512,12 @@
         state.prefs.layout = btn.dataset.layout;
         applyTypographyPrefs();
       });
+    });
+
+    els.prevPageBtn.addEventListener('click', () => turnBookPage(-1));
+    els.nextPageBtn.addEventListener('click', () => turnBookPage(1));
+    window.addEventListener('resize', () => {
+      if (currentView === 'reader') layoutBookPages({ resetPage: false });
     });
 
     els.fontSizeRange.addEventListener('input', (e) => {
