@@ -134,6 +134,10 @@
 
     continueSection: $('continueSection'),
     continueGrid: $('continueGrid'),
+    recommendationsSection: $('recommendationsSection'),
+    recommendationsTitle: $('recommendationsTitle'),
+    recommendationsSub: $('recommendationsSub'),
+    recommendationsRail: $('recommendationsRail'),
 
     catalogSection: $('catalogSection'),
     catalogHeading: $('catalogHeading'),
@@ -687,6 +691,66 @@
     window.VellumCovers?.observeCovers(containerEl, findBookById);
   }
 
+  function getSimilarBooks(seedBook, limit = 8) {
+    if (!seedBook) return [];
+    const pool = [...NOVELS];
+    for (const apiBook of apiBooksMap.values()) {
+      if (!pool.some((b) => b.id === apiBook.id)) pool.push(apiBook);
+    }
+    const seedThemes = new Set((seedBook.themes || []).map((t) => t.toLowerCase()));
+
+    return pool
+      .filter((b) => b.id !== seedBook.id)
+      .map((b) => {
+        let score = 0;
+        if (b.genre === seedBook.genre) score += 5;
+        if (b.author && seedBook.author && b.author.toLowerCase() === seedBook.author.toLowerCase()) score += 3;
+        (b.themes || []).forEach((t) => {
+          if (seedThemes.has(t.toLowerCase())) score += 2;
+        });
+        return { book: b, score };
+      })
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limit)
+      .map((x) => x.book);
+  }
+
+  function renderRecommendations() {
+    if (!els.recommendationsSection) return;
+    if (currentView !== 'library') {
+      els.recommendationsSection.hidden = true;
+      return;
+    }
+
+    // Pick seed book from most recently read, or shelf, or current spotlight
+    const progEntries = Object.entries(state.progress || {})
+      .sort((a, b) => (b[1].lastReadAt || 0) - (a[1].lastReadAt || 0));
+    let seedBook = progEntries.length ? findBookById(progEntries[0][0]) : null;
+    let isPersonalized = Boolean(seedBook);
+    if (!seedBook && state.shelf?.length) {
+      seedBook = findBookById(state.shelf[0]);
+      isPersonalized = Boolean(seedBook);
+    }
+    if (!seedBook) {
+      seedBook = NOVELS[spotlightIndex % NOVELS.length];
+    }
+
+    const recs = getSimilarBooks(seedBook, 8);
+    if (!recs.length) {
+      els.recommendationsSection.hidden = true;
+      return;
+    }
+
+    els.recommendationsSection.hidden = false;
+    els.recommendationsTitle.textContent = isPersonalized
+      ? `Because You Read “${seedBook.title}”`
+      : `More in ${seedBook.genre}`;
+    els.recommendationsSub.textContent = `Similar genre & themes · ${seedBook.genre}`;
+    els.recommendationsRail.innerHTML = recs.map(renderBookCardHtml).join('');
+    wireBookCardActions(els.recommendationsRail);
+  }
+
   function setActiveView(viewName) {
     currentView = viewName;
     lastBrowseView = viewName;
@@ -703,6 +767,7 @@
     els.browseAllStacksBtn.hidden = viewName === 'stacks';
 
     renderContinueSection();
+    renderRecommendations();
     if (viewName === 'library' || viewName === 'shelf') renderCatalog();
     if (viewName === 'library' || viewName === 'stacks') renderStacksGrid();
     if (viewName === 'commonplace') renderCommonplaceBook();
@@ -859,6 +924,7 @@
     } finally {
       stacksState.loading = false;
       renderStacksGrid();
+      if (currentView === 'library') renderRecommendations();
     }
   }
 
@@ -1105,11 +1171,32 @@
           <button class="btn-primary" id="dossierStartBtn">${state.progress[book.id] ? 'Continue Reading' : 'Begin Reading'}</button>
           <button class="btn-secondary" id="dossierShelfBtn">${state.shelf.includes(book.id) ? 'Saved on Shelf' : 'Save to Shelf'}</button>
         </div>
+        ${(() => {
+          const similar = getSimilarBooks(book, 4);
+          if (!similar.length) return '';
+          return `
+            <div class="dossier-similar">
+              <h4 class="dossier-chapters-title">More Like This (${escapeHtml(book.genre)})</h4>
+              <div class="dossier-similar-grid">
+                ${similar.map((s) => `
+                  <button class="dossier-sim-card" data-sim-book="${escapeHtml(s.id)}">
+                    <span class="dossier-sim-title">${escapeHtml(s.title)}</span>
+                    <span class="dossier-sim-author">${escapeHtml(s.author)}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        })()}
       </div>
     `;
 
     els.dossierBackdrop.hidden = false;
     window.VellumCovers?.observeCovers(els.dossierContent, findBookById);
+
+    els.dossierContent.querySelectorAll('[data-sim-book]').forEach((btn) => {
+      btn.addEventListener('click', () => openDossier(btn.dataset.simBook));
+    });
 
     els.dossierContent.querySelectorAll('[data-dossier-read]').forEach((btn) => {
       btn.addEventListener('click', () => {
