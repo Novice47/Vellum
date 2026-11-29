@@ -2592,7 +2592,8 @@ mark.hl-mark.hl-pulse {
   .book-viewport.is-paginated.is-page2 {
     background: var(--bg-elevated);
   }
-  .pill-layout-switch {
+  .pill-layout-switch,
+  .reader-status-pill .status-dot:last-of-type {
     display: none;
   }
 }
@@ -3158,14 +3159,9 @@ mark.hl-mark.hl-pulse {
 
     .reader-toolbar-right {
       width: 100%;
-      justify-content: space-between;
-      overflow-x: auto;
-      scrollbar-width: none;
+      flex-wrap: wrap;
+      justify-content: flex-start;
       gap: 4px;
-    }
-
-    .reader-toolbar-right::-webkit-scrollbar {
-      display: none;
     }
 
     .lang-selector {
@@ -3190,8 +3186,9 @@ mark.hl-mark.hl-pulse {
 
     .reader-status-pill {
       font-size: 0.68rem;
-      padding: 6px 12px;
+      padding: 6px 14px;
       gap: 6px;
+      white-space: nowrap;
       max-width: calc(100vw - 20px);
       bottom: 10px;
     }
