@@ -45,7 +45,8 @@
       size: 19,
       lineHeight: 1.78,
       width: 'balanced',
-      align: 'left'
+      align: 'left',
+      layout: 'single'
     },
     shelf: [],
     progress: {},
@@ -84,7 +85,16 @@
   let focusMode = false;
   let lastScrollY = 0;
   let readingTimerInterval = null;
-  let pendingSelection = null; // { text, rangeRect }
+  let pendingSelection = null; // { text }
+  let activeHighlightEditId = null;
+  let editingNoteHighlightId = null;
+  let pendingJumpQuote = null;
+  let currentLang = 'en'; // 'en' | 'hi' | 'fr' | 'es'
+  let bilingualMode = false;
+  let translatedChapterData = null; // { title, epigraph, paragraphs, provider }
+  let translatedParagraphOverrides = {}; // { [pIdx]: { text, provider } }
+  let cpActiveTab = 'highlights';
+  let pendingVocab = null;
   let toastTimeout = null;
 
   /* ---------- DOM References ---------- */
@@ -96,8 +106,10 @@
     navLibraryBtn: $('navLibraryBtn'),
     navStacksBtn: $('navStacksBtn'),
     navShelfBtn: $('navShelfBtn'),
+    navCommonplaceBtn: $('navCommonplaceBtn'),
     stacksCountBadge: $('stacksCountBadge'),
     shelfCountBadge: $('shelfCountBadge'),
+    commonplaceCountBadge: $('commonplaceCountBadge'),
     resumeReadingHeaderBtn: $('resumeReadingHeaderBtn'),
     brandHomeBtn: $('brandHomeBtn'),
     openSearchBtn: $('openSearchBtn'),
@@ -145,12 +157,26 @@
     stacksLoadMoreRow: $('stacksLoadMoreRow'),
     stacksLoadMoreBtn: $('stacksLoadMoreBtn'),
 
+    // Commonplace Book
+    commonplaceSection: $('commonplaceSection'),
+    commonplaceTabs: $('commonplaceTabs'),
+    cpSearchInput: $('cpSearchInput'),
+    cpBookFilter: $('cpBookFilter'),
+    cpColorFilter: $('cpColorFilter'),
+    cpSortSelect: $('cpSortSelect'),
+    commonplaceList: $('commonplaceList'),
+    exportMarkdownBtn: $('exportMarkdownBtn'),
+
     // Reader
     readingProgressFill: $('readingProgressFill'),
     readerToolbar: $('readerToolbar'),
     exitReaderBtn: $('exitReaderBtn'),
     readerBookTitle: $('readerBookTitle'),
     readerChapterLabel: $('readerChapterLabel'),
+    langSelector: $('langSelector'),
+    toggleBilingualBtn: $('toggleBilingualBtn'),
+    toggleTimerBtn: $('toggleTimerBtn'),
+    toolbarTimerLabel: $('toolbarTimerLabel'),
     toggleTocBtn: $('toggleTocBtn'),
     toggleNotesBtn: $('toggleNotesBtn'),
     readerNotesCount: $('readerNotesCount'),
@@ -163,6 +189,10 @@
     chapterTitle: $('chapterTitle'),
     chapterReadTime: $('chapterReadTime'),
     chapterWordCount: $('chapterWordCount'),
+    translationBanner: $('translationBanner'),
+    translationBannerText: $('translationBannerText'),
+    translateChapterNowBtn: $('translateChapterNowBtn'),
+    restoreOriginalBtn: $('restoreOriginalBtn'),
     proseContainer: $('proseContainer'),
     chapterCompletionNote: $('chapterCompletionNote'),
     prevChapterBtn: $('prevChapterBtn'),
@@ -175,6 +205,7 @@
 
     // Panels & Drawers
     typographyPanel: $('typographyPanel'),
+    timerPanel: $('timerPanel'),
     ambientPanel: $('ambientPanel'),
     drawerBackdrop: $('drawerBackdrop'),
     tocDrawer: $('tocDrawer'),
@@ -185,6 +216,22 @@
     notesDrawer: $('notesDrawer'),
     notesList: $('notesList'),
     closeNotesBtn: $('closeNotesBtn'),
+
+    // Timer Inputs
+    timerModeStopwatchBtn: $('timerModeStopwatchBtn'),
+    timerModeCountdownBtn: $('timerModeCountdownBtn'),
+    timerClockFace: $('timerClockFace'),
+    timerStartPauseBtn: $('timerStartPauseBtn'),
+    timerResetBtn: $('timerResetBtn'),
+    timerFinishBtn: $('timerFinishBtn'),
+    countdownPresetsGroup: $('countdownPresetsGroup'),
+    customTimerMins: $('customTimerMins'),
+    applyCustomTimerBtn: $('applyCustomTimerBtn'),
+    wpmRange: $('wpmRange'),
+    wpmVal: $('wpmVal'),
+    timerEstChapter: $('timerEstChapter'),
+    timerEstRemaining: $('timerEstRemaining'),
+    timerBookTotal: $('timerBookTotal'),
 
     // Typography Inputs
     fontSizeRange: $('fontSizeRange'),
@@ -201,13 +248,41 @@
     // Selection & Modals
     selectionPopover: $('selectionPopover'),
     addNoteFromSelBtn: $('addNoteFromSelBtn'),
-    defineWordBtn: $('defineWordBtn'),
+    saveQuoteFromSelBtn: $('saveQuoteFromSelBtn'),
+    saveVocabFromSelBtn: $('saveVocabFromSelBtn'),
+    translateSelBtn: $('translateSelBtn'),
     copyQuoteBtn: $('copyQuoteBtn'),
+    highlightEditPopover: $('highlightEditPopover'),
+    editHighlightNoteBtn: $('editHighlightNoteBtn'),
+    deleteHighlightBtn: $('deleteHighlightBtn'),
     noteModalBackdrop: $('noteModalBackdrop'),
     noteModalExcerpt: $('noteModalExcerpt'),
     noteModalTextarea: $('noteModalTextarea'),
     closeNoteModalBtn: $('closeNoteModalBtn'),
     cancelNoteBtn: $('cancelNoteBtn'),
+    saveNoteBtn: $('saveNoteBtn'),
+
+    sessionSummaryBackdrop: $('sessionSummaryBackdrop'),
+    sessionSummaryBody: $('sessionSummaryBody'),
+    closeSessionSummaryBtn: $('closeSessionSummaryBtn'),
+    doneSessionSummaryBtn: $('doneSessionSummaryBtn'),
+
+    vocabModalBackdrop: $('vocabModalBackdrop'),
+    vocabModalWord: $('vocabModalWord'),
+    vocabModalDef: $('vocabModalDef'),
+    vocabModalSentence: $('vocabModalSentence'),
+    vocabPersonalInput: $('vocabPersonalInput'),
+    closeVocabModalBtn: $('closeVocabModalBtn'),
+    cancelVocabBtn: $('cancelVocabBtn'),
+    saveVocabBtn: $('saveVocabBtn'),
+
+    translationModalBackdrop: $('translationModalBackdrop'),
+    translationModalMeta: $('translationModalMeta'),
+    translationModalSource: $('translationModalSource'),
+    translationModalResult: $('translationModalResult'),
+    closeTranslationModalBtn: $('closeTranslationModalBtn'),
+    copyTranslationBtn: $('copyTranslationBtn'),
+    doneTranslationModalBtn: $('doneTranslationModalBtn'),
     saveNoteBtn: $('saveNoteBtn'),
 
     dossierBackdrop: $('dossierBackdrop'),
@@ -291,7 +366,8 @@
   }
 
   function getReadingMinutes(words) {
-    return Math.max(1, Math.round(words / 215));
+    if (window.VellumTimer) return window.VellumTimer.estimateMinutes(words);
+    return Math.max(1, Math.round(words / 200));
   }
 
   function getBookProgressPct(book) {
@@ -325,7 +401,7 @@
   }
 
   function applyTypographyPrefs() {
-    const { font, size, lineHeight, width, align } = state.prefs;
+    const { font, size, lineHeight, width, align, layout = 'single' } = state.prefs;
     const fontMap = {
       newsreader: "'Newsreader', 'Georgia', serif",
       baskerville: "'Libre Baskerville', 'Georgia', serif",
@@ -345,6 +421,10 @@
     root.setProperty('--reader-measure', widthMap[width] || '66ch');
     root.setProperty('--reader-align', align);
 
+    const isSpread = layout === 'spread' && currentLang === 'en';
+    els.readerArticle?.classList.toggle('is-spread', isSpread);
+    els.proseContainer?.classList.toggle('is-spread', isSpread);
+
     // Sync UI controls
     els.fontSizeRange.value = size;
     els.fontSizeVal.textContent = `${size}px`;
@@ -360,6 +440,9 @@
     document.querySelectorAll('[data-align]').forEach((b) => {
       b.classList.toggle('active', b.dataset.align === align);
     });
+    document.querySelectorAll('[data-layout]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.layout === layout);
+    });
 
     saveState();
   }
@@ -372,7 +455,7 @@
       : (book.chapterCountHint ? `${book.chapterCountHint} Ch.` : 'Full Text');
     return `
       <div class="book-stage-wrap">
-        <div class="book-cover-3d" style="--cover-bg:${book.cover.bg}; --cover-accent:${book.cover.accent}; --cover-ink:${book.cover.ink};">
+        <div class="book-cover-3d" data-cover-book-id="${escapeHtml(book.id)}" style="--cover-bg:${book.cover.bg}; --cover-accent:${book.cover.accent}; --cover-ink:${book.cover.ink};">
           <div class="cover-top">
             <span>${book.isApi ? 'Open Stacks' : 'Vellum Press'}</span>
             <span>${chLabel}</span>
@@ -399,6 +482,7 @@
     els.heroQuote.textContent = `“${book.quote}”`;
     els.heroSynopsis.textContent = book.synopsis;
     els.heroStage.innerHTML = buildCoverHtml(book);
+    window.VellumCovers?.observeCovers(els.heroStage, findBookById);
 
     const prog = state.progress[book.id];
     els.heroReadBtn.querySelector('span').textContent = prog ? 'Continue Edition' : 'Begin Reading';
@@ -414,11 +498,21 @@
     }
     const mins = Math.floor(state.totalSecondsRead / 60);
     els.statMinutesRead.textContent = mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
-    els.statHighlightsCount.textContent = state.notes.length;
+    const studio = window.VellumHighlighter?.getStudio();
+    const totalSaved = studio
+      ? studio.highlights.length + studio.quotations.length + studio.vocabulary.length
+      : state.notes.length;
+    els.statHighlightsCount.textContent = totalSaved;
   }
 
   function renderHeaderState() {
     els.shelfCountBadge.textContent = state.shelf.length;
+    if (els.commonplaceCountBadge && window.VellumHighlighter) {
+      const studio = window.VellumHighlighter.getStudio();
+      const bmkCount = Object.values(state.bookmarks || {}).reduce((s, arr) => s + (arr?.length || 0), 0);
+      els.commonplaceCountBadge.textContent =
+        studio.highlights.length + studio.quotations.length + studio.vocabulary.length + bmkCount;
+    }
 
     const entries = Object.entries(state.progress);
     if (entries.length > 0) {
@@ -572,6 +666,8 @@
         toggleShelf(btn.dataset.shelfToggle);
       });
     });
+
+    window.VellumCovers?.observeCovers(containerEl, findBookById);
   }
 
   function setActiveView(viewName) {
@@ -580,16 +676,19 @@
     els.navLibraryBtn.classList.toggle('active', viewName === 'library');
     els.navStacksBtn.classList.toggle('active', viewName === 'stacks');
     els.navShelfBtn.classList.toggle('active', viewName === 'shelf');
+    els.navCommonplaceBtn.classList.toggle('active', viewName === 'commonplace');
 
     els.heroSection.hidden = viewName !== 'library';
-    els.catalogSection.hidden = viewName === 'stacks';
-    els.openStacksSection.hidden = viewName === 'shelf';
+    els.catalogSection.hidden = viewName === 'stacks' || viewName === 'commonplace';
+    els.openStacksSection.hidden = viewName === 'shelf' || viewName === 'commonplace';
+    els.commonplaceSection.hidden = viewName !== 'commonplace';
     els.openStacksSection.classList.toggle('is-standalone', viewName === 'stacks');
     els.browseAllStacksBtn.hidden = viewName === 'stacks';
 
     renderContinueSection();
-    if (viewName !== 'stacks') renderCatalog();
-    if (viewName !== 'shelf') renderStacksGrid();
+    if (viewName === 'library' || viewName === 'shelf') renderCatalog();
+    if (viewName === 'library' || viewName === 'stacks') renderStacksGrid();
+    if (viewName === 'commonplace') renderCommonplaceBook();
   }
 
   function renderCatalog() {
@@ -597,7 +696,7 @@
     els.catalogHeading.textContent = isShelf ? 'My Personal Shelf' : 'Curated Folio Editions';
     els.catalogSubheading.textContent = isShelf
       ? 'Novels saved from both Curated Editions and the Open Stacks Archive.'
-      : 'Twelve handcrafted offline English novels, typeset for unhurried reading.';
+      : `${NOVELS.length} curated & imported English novels, typeset for unhurried reading.`;
 
     const books = getFilteredNovels();
 
@@ -993,6 +1092,7 @@
     `;
 
     els.dossierBackdrop.hidden = false;
+    window.VellumCovers?.observeCovers(els.dossierContent, findBookById);
 
     els.dossierContent.querySelectorAll('[data-dossier-read]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1023,6 +1123,8 @@
 
     activeBookId = bookId;
     currentView = 'reader';
+    translatedChapterData = null;
+    translatedParagraphOverrides = {};
 
     els.body.classList.add('in-reader');
     els.libraryView.hidden = true;
@@ -1100,14 +1202,14 @@
   }
 
   function applyNotesAndHighlightsToParagraph(html, bookId, chapterIdx) {
-    const matching = state.notes.filter(
-      (n) => n.bookId === bookId && n.chapterIndex === chapterIdx && n.quote && n.quote.length > 2
-    );
+    const matching = window.VellumHighlighter
+      ? window.VellumHighlighter.getHighlightsForChapter(bookId, chapterIdx)
+      : [];
     let result = html;
-    matching.forEach((n) => {
-      const safeQuote = escapeHtml(n.quote);
-      if (result.includes(safeQuote)) {
-        const markHtml = `<mark class="hl-mark hl-${n.color || 'gold'}" data-note-id="${n.id}" data-has-note="${n.note ? 'true' : 'false'}" title="${n.note ? escapeHtml(n.note) : 'Highlighted passage'}">${safeQuote}</mark>`;
+    matching.forEach((h) => {
+      const safeQuote = escapeHtml(h.text);
+      if (safeQuote.length > 1 && result.includes(safeQuote)) {
+        const markHtml = `<mark class="hl-mark hl-${h.color || 'yellow'}" data-hl-id="${h.id}" data-has-note="${h.note ? 'true' : 'false'}" title="${h.note ? escapeHtml(h.note) : 'Click to edit highlight'}">${safeQuote}</mark>`;
         result = result.replace(safeQuote, markHtml);
       }
     });
@@ -1118,30 +1220,90 @@
     const book = findBookById(activeBookId);
     if (!book) return;
     const ch = book.chapters[activeChapterIdx];
+    const isTranslated = currentLang !== 'en';
+
+    const displayTitle = (isTranslated && translatedChapterData?.title) ? translatedChapterData.title : ch.title;
+    const displayEpigraph = (isTranslated && translatedChapterData?.epigraph) ? translatedChapterData.epigraph : (ch.epigraph || '');
 
     els.readerBookTitle.textContent = book.title;
-    els.readerChapterLabel.textContent = `${ch.roman} · ${ch.title}`;
+    els.readerChapterLabel.textContent = `${ch.roman} · ${displayTitle}`;
     els.chapterRoman.textContent = ch.roman;
-    els.chapterTitle.textContent = ch.title;
+    els.chapterTitle.textContent = displayTitle;
 
     const words = ch.paragraphs.reduce((sum, p) => sum + countWords(p), 0);
     const mins = getReadingMinutes(words);
-    els.chapterReadTime.textContent = `${mins} min read`;
+    els.chapterReadTime.textContent = `~${mins} min (est.)`;
     els.chapterWordCount.textContent = `${words.toLocaleString()} words`;
 
-    let html = '';
-    if (ch.epigraph) {
-      html += `<blockquote class="chapter-epigraph">${formatProseHtml(ch.epigraph)}</blockquote>`;
+    // Translation banner & bilingual state
+    els.translationBanner.hidden = !isTranslated;
+    els.toggleBilingualBtn.classList.toggle('active', isTranslated && bilingualMode);
+    els.readerArticle.classList.toggle('is-bilingual', isTranslated && bilingualMode);
+    if (isTranslated) {
+      const langName = window.VellumTranslation?.LANGUAGES?.[currentLang]?.native || currentLang;
+      const prov = translatedChapterData?.provider || 'Machine Translation';
+      els.translationBannerText.textContent = translatedChapterData
+        ? `${langName} · ${prov} (Machine-generated; original English preserved)`
+        : `${langName} selected · Translate any paragraph or the full chapter (Machine-generated)`;
+      els.translateChapterNowBtn.hidden = Boolean(translatedChapterData);
     }
 
-    html += ch.paragraphs.map((p, idx) => {
-      const formatted = applyNotesAndHighlightsToParagraph(formatProseHtml(p), book.id, activeChapterIdx);
+    let html = '';
+    if (displayEpigraph) {
+      html += `<blockquote class="chapter-epigraph">${formatProseHtml(displayEpigraph)}</blockquote>`;
+    }
+
+    html += ch.paragraphs.map((origP, idx) => {
       const cls = idx === 0 ? 'is-opening' : '';
-      return `<p class="${cls}" data-p-idx="${idx}">${formatted}</p>`;
+      const origFormatted = applyNotesAndHighlightsToParagraph(formatProseHtml(origP), book.id, activeChapterIdx);
+      const transP = isTranslated
+        ? (translatedChapterData?.paragraphs?.[idx] || translatedParagraphOverrides[idx]?.text || null)
+        : null;
+
+      if (isTranslated && bilingualMode) {
+        const langLabel = window.VellumTranslation?.LANGUAGES?.[currentLang]?.native || currentLang;
+        return `
+          <div class="bilingual-row" data-p-idx="${idx}">
+            <div>
+              <div class="bilingual-col-label">Original (English)</div>
+              <p class="${cls}">${origFormatted}</p>
+            </div>
+            <div>
+              <div class="bilingual-col-label">${escapeHtml(langLabel)} (Machine-generated)</div>
+              <p class="${cls}">${transP ? formatProseHtml(transP) : `<span style="color:var(--ink-muted);font-style:italic;">Not yet translated — <button class="banner-link-btn" data-translate-p="${idx}">Translate paragraph</button></span>`}</p>
+            </div>
+          </div>
+        `;
+      }
+
+      if (isTranslated && transP) {
+        return `<p class="${cls}" data-p-idx="${idx}">${formatProseHtml(transP)}</p>`;
+      }
+
+      const inlineTranslateBtn = isTranslated
+        ? `<button class="para-translate-btn" data-translate-p="${idx}" title="Translate this paragraph">Translate ¶</button>`
+        : '';
+      return `<p class="${cls}" data-p-idx="${idx}">${origFormatted}${inlineTranslateBtn}</p>`;
     }).join('');
 
     els.proseContainer.innerHTML = html;
     els.proseContainer.classList.toggle('focus-mode', focusMode);
+
+    // Wire clickable highlights for color edit / note edit / delete
+    els.proseContainer.querySelectorAll('mark.hl-mark[data-hl-id]').forEach((mark) => {
+      mark.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openHighlightEditPopover(mark.dataset.hlId, mark.getBoundingClientRect());
+      });
+    });
+
+    // Wire per-paragraph translate buttons
+    els.proseContainer.querySelectorAll('[data-translate-p]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        translateSingleParagraph(Number(btn.dataset.translateP));
+      });
+    });
 
     // Chapter completion footer & Prev/Next buttons
     const hasPrev = activeChapterIdx > 0;
@@ -1159,17 +1321,28 @@
     els.toggleBookmarkBtn.classList.toggle('active', isBookmarked);
 
     // Notes badge count for current book
-    const bookNotes = state.notes.filter((n) => n.bookId === book.id);
-    els.readerNotesCount.hidden = bookNotes.length === 0;
-    els.readerNotesCount.textContent = bookNotes.length;
+    const bookHighlights = window.VellumHighlighter
+      ? window.VellumHighlighter.getHighlightsForBook(book.id)
+      : [];
+    els.readerNotesCount.hidden = bookHighlights.length === 0;
+    els.readerNotesCount.textContent = bookHighlights.length;
 
     updateScrollMetrics();
+    updateTimerStatsDisplay();
+
+    if (pendingJumpQuote) {
+      const targetQuote = pendingJumpQuote;
+      pendingJumpQuote = null;
+      scrollToPassageInChapter(targetQuote);
+    }
   }
 
   function goToChapter(idx) {
     const book = findBookById(activeBookId);
     if (!book || idx < 0 || idx >= book.chapters.length) return;
     activeChapterIdx = idx;
+    translatedChapterData = null;
+    translatedParagraphOverrides = {};
     state.progress[book.id].chapterIndex = idx;
     state.progress[book.id].scrollPct = 0;
     state.progress[book.id].lastReadAt = Date.now();
@@ -1195,7 +1368,10 @@
     const chWords = ch.paragraphs.reduce((s, p) => s + countWords(p), 0);
     const totalMins = getReadingMinutes(chWords);
     const minsLeft = Math.max(0, Math.ceil((totalMins * (100 - pct)) / 100));
-    els.statusTimeLeft.textContent = minsLeft === 0 ? 'End of chapter' : `~${minsLeft} min left`;
+    els.statusTimeLeft.textContent = minsLeft === 0 ? 'End of chapter' : `~${minsLeft} min left (est.)`;
+    if (els.timerEstRemaining) {
+      els.timerEstRemaining.textContent = minsLeft === 0 ? '0 min' : `~${minsLeft} min (est.)`;
+    }
 
     // Save progress & mark chapter completed at 88%+
     const prog = state.progress[book.id];
@@ -1304,36 +1480,48 @@
     closeFloatingPanels();
     els.tocDrawer.hidden = true;
 
-    const bookNotes = state.notes.filter((n) => n.bookId === book.id);
-    if (bookNotes.length === 0) {
+    const bookHighlights = window.VellumHighlighter
+      ? window.VellumHighlighter.getHighlightsForBook(book.id)
+      : [];
+    if (bookHighlights.length === 0) {
       els.notesList.innerHTML = `
         <div class="empty-state" style="padding:36px 16px;">
           <div class="empty-ornament">❦</div>
-          <h3 style="font-size:1.3rem;">No margin notes yet</h3>
-          <p style="font-size:0.85rem;">Select any sentence while reading to highlight it or jot down a reflection.</p>
+          <h3 style="font-size:1.3rem;">No highlights or notes yet</h3>
+          <p style="font-size:0.85rem;">Select any sentence while reading to highlight it, save a quotation, or add a note.</p>
         </div>
       `;
     } else {
-      els.notesList.innerHTML = bookNotes.map((n) => {
-        const ch = book.chapters[n.chapterIndex];
+      els.notesList.innerHTML = bookHighlights.map((h) => {
+        const ch = book.chapters[h.chapterIdx];
+        const colorLabel = window.VellumHighlighter.COLORS[h.color]?.label || h.color;
         return `
           <div class="note-card">
             <div class="note-card-top">
-              <span>${ch ? escapeHtml(ch.roman) : 'Chapter'}</span>
-              <button class="note-delete-btn" data-delete-note="${n.id}">Remove</button>
+              <span>${ch ? escapeHtml(ch.roman) : 'Chapter'} · <span class="cp-color-pill ${h.color}">${escapeHtml(colorLabel)}</span></span>
+              <button class="note-delete-btn" data-delete-note="${h.id}">Remove</button>
             </div>
-            <blockquote class="note-quote">“${escapeHtml(n.quote)}”</blockquote>
-            ${n.note ? `<p class="note-body">${escapeHtml(n.note)}</p>` : ''}
+            <blockquote class="note-quote" data-jump-hl="${h.id}" style="cursor:pointer;" title="Jump to passage">“${escapeHtml(h.text)}”</blockquote>
+            ${h.note ? `<p class="note-body">${escapeHtml(h.note)}</p>` : ''}
           </div>
         `;
       }).join('');
 
+      els.notesList.querySelectorAll('[data-jump-hl]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const item = bookHighlights.find((h) => h.id === el.dataset.jumpHl);
+          if (!item) return;
+          closeAllPanelsAndDrawers();
+          jumpToPassage(item.bookId, item.chapterIdx, item.text);
+        });
+      });
+
       els.notesList.querySelectorAll('[data-delete-note]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          state.notes = state.notes.filter((n) => n.id !== btn.dataset.deleteNote);
-          saveState();
+          window.VellumHighlighter.deleteHighlight(btn.dataset.deleteNote);
           openNotesDrawer();
           renderChapter();
+          renderHeaderState();
           showToast('Highlight removed');
         });
       });
@@ -1345,19 +1533,407 @@
 
   function closeFloatingPanels() {
     els.typographyPanel.hidden = true;
+    els.timerPanel.hidden = true;
     els.ambientPanel.hidden = true;
     els.toggleTypographyBtn.classList.remove('active');
+    els.toggleTimerBtn.classList.remove('active');
     els.toggleAmbientBtn.classList.remove('active');
   }
 
   function closeAllPanelsAndDrawers() {
     closeFloatingPanels();
+    hideHighlightEditPopover();
     els.tocDrawer.hidden = true;
     els.notesDrawer.hidden = true;
     els.drawerBackdrop.hidden = true;
   }
 
-  /* ---------- Text Selection, Highlighting & Dictionary ---------- */
+  /* ---------- Multilingual Translation Helpers ---------- */
+  async function setReaderLanguage(lang) {
+    if (!window.VellumTranslation?.LANGUAGES[lang]) return;
+    currentLang = lang;
+    els.langSelector.querySelectorAll('.lang-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.lang === lang);
+    });
+    translatedChapterData = null;
+    translatedParagraphOverrides = {};
+    if (lang === 'en') bilingualMode = false;
+    els.toggleBilingualBtn.classList.toggle('active', bilingualMode);
+    renderChapter();
+  }
+
+  async function translateSingleParagraph(pIdx) {
+    const book = findBookById(activeBookId);
+    const ch = book?.chapters?.[activeChapterIdx];
+    const origText = ch?.paragraphs?.[pIdx];
+    if (!origText || currentLang === 'en') return;
+
+    showToast('Translating paragraph…');
+    try {
+      const res = await window.VellumTranslation.translateParagraph({
+        bookId: book.id,
+        chapterIdx: activeChapterIdx,
+        pIdx,
+        sourceText: origText,
+        targetLang: currentLang
+      });
+      translatedParagraphOverrides[pIdx] = { text: res.text, provider: res.provider };
+      renderChapter();
+      showToast(res.fromCache ? 'Loaded cached translation' : 'Paragraph translated (machine-generated)');
+    } catch (err) {
+      showToast(`Translation unavailable: ${err.message}`);
+    }
+  }
+
+  async function translateCurrentChapter() {
+    const book = findBookById(activeBookId);
+    const ch = book?.chapters?.[activeChapterIdx];
+    if (!ch || currentLang === 'en') return;
+
+    els.translateChapterNowBtn.disabled = true;
+    els.translateChapterNowBtn.textContent = 'Translating chapter…';
+    try {
+      const res = await window.VellumTranslation.translateChapter({
+        bookId: book.id,
+        chapterIdx: activeChapterIdx,
+        chapter: ch,
+        targetLang: currentLang,
+        onProgress: (done, total) => {
+          els.translateChapterNowBtn.textContent = `Translating (${done}/${total})…`;
+        }
+      });
+      translatedChapterData = res;
+      renderChapter();
+      showToast(res.fromCache ? 'Loaded cached chapter translation' : 'Chapter translated (machine-generated)');
+    } catch (err) {
+      showToast(`Chapter translation failed: ${err.message}`);
+    } finally {
+      els.translateChapterNowBtn.disabled = false;
+      els.translateChapterNowBtn.textContent = 'Translate Full Chapter';
+    }
+  }
+
+  async function translateSelectedText(text) {
+    const targetLang = currentLang === 'en' ? 'hi' : currentLang;
+    const langInfo = window.VellumTranslation.LANGUAGES[targetLang];
+    els.translationModalMeta.textContent = `English → ${langInfo.native} · Machine-generated translation`;
+    els.translationModalSource.textContent = `“${text}”`;
+    els.translationModalResult.textContent = 'Translating…';
+    els.translationModalBackdrop.hidden = false;
+
+    try {
+      const res = await window.VellumTranslation.translateSelection({
+        bookId: activeBookId || 'selection',
+        chapterIdx: activeChapterIdx,
+        selectedText: text,
+        targetLang
+      });
+      els.translationModalResult.textContent = res.text;
+    } catch (err) {
+      els.translationModalResult.textContent = `Translation failed: ${err.message}`;
+    }
+  }
+
+  /* ---------- Reading Timer & Session Summary Helpers ---------- */
+  function updateTimerStatsDisplay() {
+    if (!window.VellumTimer) return;
+    const ts = window.VellumTimer.getState();
+    const displayStr = window.VellumTimer.formatDuration(window.VellumTimer.getDisplayMs());
+    if (els.timerClockFace) els.timerClockFace.textContent = displayStr;
+    if (els.toolbarTimerLabel) {
+      els.toolbarTimerLabel.textContent = (ts.running || ts.accumulatedMs > 0) ? displayStr : 'Timer';
+    }
+    if (els.toggleTimerBtn) {
+      els.toggleTimerBtn.classList.toggle('active', ts.running);
+    }
+    if (els.timerStartPauseBtn) {
+      els.timerStartPauseBtn.textContent = ts.running ? 'Pause' : (ts.accumulatedMs > 0 ? 'Resume' : 'Start');
+    }
+    if (els.countdownPresetsGroup) {
+      els.countdownPresetsGroup.hidden = ts.mode !== 'countdown';
+    }
+    els.timerModeStopwatchBtn?.classList.toggle('active', ts.mode === 'stopwatch');
+    els.timerModeCountdownBtn?.classList.toggle('active', ts.mode === 'countdown');
+    if (els.wpmRange) {
+      els.wpmRange.value = ts.wpm;
+      els.wpmVal.textContent = `${ts.wpm} WPM`;
+    }
+
+    const book = findBookById(activeBookId);
+    const ch = book?.chapters?.[activeChapterIdx];
+    if (ch) {
+      const chWords = ch.paragraphs.reduce((s, p) => s + countWords(p), 0);
+      els.timerEstChapter.textContent = `~${getReadingMinutes(chWords)} min (est.)`;
+    }
+    if (activeBookId && els.timerBookTotal) {
+      els.timerBookTotal.textContent = window.VellumTimer.formatDuration(window.VellumTimer.getBookTotalTimeMs(activeBookId));
+    }
+  }
+
+  function showSessionSummaryModal(summary) {
+    const timeStr = window.VellumTimer.formatDuration(summary.durationMs);
+    const progressStr = summary.scrollPct !== null ? `${summary.scrollPct}% of chapter` : '—';
+    const wordsStr = summary.wordsRead !== null ? `${summary.wordsRead.toLocaleString()} words` : 'Not tracked';
+    els.sessionSummaryBody.innerHTML = `
+      <div class="summary-stat-card"><span>Time Spent</span><strong>${timeStr}</strong></div>
+      <div class="summary-stat-card"><span>Chapter Progress</span><strong>${progressStr}</strong></div>
+      <div class="summary-stat-card"><span>Book</span><strong style="font-size:1.05rem;">${escapeHtml(summary.bookTitle)}</strong></div>
+      <div class="summary-stat-card"><span>Words Read</span><strong style="font-size:1.05rem;">${wordsStr}</strong></div>
+    `;
+    els.sessionSummaryBackdrop.hidden = false;
+  }
+
+  /* ---------- Highlighter Studio, Edit Popover & Commonplace Book ---------- */
+  function openHighlightEditPopover(hlId, rect) {
+    activeHighlightEditId = hlId;
+    hideSelectionPopover();
+    const left = Math.max(130, Math.min(window.innerWidth - 130, rect.left + rect.width / 2));
+    const top = Math.max(60, rect.top - 10);
+    els.highlightEditPopover.style.left = `${left}px`;
+    els.highlightEditPopover.style.top = `${top}px`;
+    els.highlightEditPopover.hidden = false;
+  }
+
+  function hideHighlightEditPopover() {
+    els.highlightEditPopover.hidden = true;
+    activeHighlightEditId = null;
+  }
+
+  function scrollToPassageInChapter(quoteText) {
+    const marks = els.proseContainer.querySelectorAll('mark.hl-mark');
+    for (const m of marks) {
+      if (m.textContent.includes(quoteText.slice(0, 32))) {
+        m.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        m.classList.add('hl-pulse');
+        setTimeout(() => m.classList.remove('hl-pulse'), 2200);
+        return;
+      }
+    }
+    const paragraphs = els.proseContainer.querySelectorAll('p');
+    for (const p of paragraphs) {
+      if (p.textContent.includes(quoteText.slice(0, 32))) {
+        p.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+    }
+  }
+
+  async function jumpToPassage(bookId, chapterIdx, quoteText = '') {
+    pendingJumpQuote = quoteText || null;
+    await openReader(bookId, chapterIdx);
+  }
+
+  function renderCommonplaceBook() {
+    if (!window.VellumHighlighter) return;
+    const studio = window.VellumHighlighter.getStudio();
+    const q = (els.cpSearchInput.value || '').trim().toLowerCase();
+    const bookFilter = els.cpBookFilter.value || 'all';
+    const colorFilter = els.cpColorFilter.value || 'all';
+    const sortDir = els.cpSortSelect.value || 'newest';
+
+    // Populate book filter options dynamically from all saved items
+    const bookMap = new Map();
+    [...studio.highlights, ...studio.quotations, ...studio.vocabulary].forEach((x) => {
+      if (x.bookId) bookMap.set(x.bookId, x.bookTitle || x.bookId);
+    });
+    Object.keys(state.bookmarks || {}).forEach((bid) => {
+      if ((state.bookmarks[bid] || []).length) {
+        const b = findBookById(bid);
+        if (b) bookMap.set(bid, b.title);
+      }
+    });
+    const prevVal = els.cpBookFilter.value;
+    els.cpBookFilter.innerHTML = `<option value="all">All Books</option>` +
+      [...bookMap.entries()].map(([id, title]) => `<option value="${escapeHtml(id)}">${escapeHtml(title)}</option>`).join('');
+    if ([...bookMap.keys()].includes(prevVal)) els.cpBookFilter.value = prevVal;
+
+    els.cpColorFilter.hidden = !(cpActiveTab === 'highlights' || cpActiveTab === 'notes');
+
+    let html = '';
+    const sortFn = (a, b) => sortDir === 'oldest' ? (a.createdAt - b.createdAt) : (b.createdAt - a.createdAt);
+
+    if (cpActiveTab === 'highlights' || cpActiveTab === 'notes') {
+      let items = studio.highlights.filter((h) => cpActiveTab === 'notes' ? Boolean(h.note) : true);
+      if (bookFilter !== 'all') items = items.filter((h) => h.bookId === bookFilter);
+      if (colorFilter !== 'all') items = items.filter((h) => h.color === colorFilter);
+      if (q) items = items.filter((h) => h.text.toLowerCase().includes(q) || (h.note || '').toLowerCase().includes(q) || h.bookTitle.toLowerCase().includes(q));
+      items.sort(sortFn);
+
+      if (!items.length) {
+        html = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-ornament">❦</div><h3>No matching ${cpActiveTab === 'notes' ? 'personal notes' : 'highlights'}</h3><p>Select text while reading to highlight or attach a note.</p></div>`;
+      } else {
+        html = items.map((h) => {
+          const colorInfo = window.VellumHighlighter.COLORS[h.color] || window.VellumHighlighter.COLORS.yellow;
+          return `
+            <article class="cp-card">
+              <div class="cp-card-head">
+                <span>${escapeHtml(h.bookTitle)} · ${escapeHtml(h.chapterLabel)}</span>
+                <span class="cp-color-pill ${h.color}">${escapeHtml(colorInfo.label)}</span>
+              </div>
+              <blockquote class="note-quote">“${escapeHtml(h.text)}”</blockquote>
+              ${h.note ? `<p class="note-body">${escapeHtml(h.note)}</p>` : ''}
+              <div class="cp-card-actions">
+                <button class="card-read-link" data-cp-jump="${h.bookId}" data-cp-ch="${h.chapterIdx}" data-cp-quote="${escapeHtml(h.text)}">Open Passage</button>
+                <button class="card-info-link" data-cp-edit-hl="${h.id}">Edit Note</button>
+                <button class="card-info-link" data-cp-del-hl="${h.id}">Delete</button>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+    } else if (cpActiveTab === 'quotations') {
+      let items = [...studio.quotations];
+      if (bookFilter !== 'all') items = items.filter((x) => x.bookId === bookFilter);
+      if (q) items = items.filter((x) => x.text.toLowerCase().includes(q) || x.bookTitle.toLowerCase().includes(q));
+      items.sort(sortFn);
+
+      if (!items.length) {
+        html = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-ornament">❦</div><h3>No saved quotations yet</h3><p>Select a passage in any book and click <strong>Quote</strong> to collect favourite lines here.</p></div>`;
+      } else {
+        html = items.map((qt) => `
+          <article class="cp-card">
+            <div class="cp-card-head">
+              <span>${escapeHtml(qt.bookTitle)}${qt.author ? ` · ${escapeHtml(qt.author)}` : ''}</span>
+              <span>${escapeHtml(qt.locationLabel)}</span>
+            </div>
+            <blockquote class="note-quote">“${escapeHtml(qt.text)}”</blockquote>
+            <div class="cp-card-actions">
+              <button class="card-read-link" data-cp-jump="${qt.bookId}" data-cp-ch="${qt.chapterIdx}" data-cp-quote="${escapeHtml(qt.text)}">Open Passage</button>
+              <button class="card-info-link" data-cp-copy-qt="${escapeHtml(qt.text)} — ${escapeHtml(qt.bookTitle)}">Copy</button>
+              <button class="card-info-link" data-cp-del-qt="${qt.id}">Delete</button>
+            </div>
+          </article>
+        `).join('');
+      }
+    } else if (cpActiveTab === 'vocabulary') {
+      let items = [...studio.vocabulary];
+      if (bookFilter !== 'all') items = items.filter((v) => v.bookId === bookFilter);
+      if (q) items = items.filter((v) => v.word.toLowerCase().includes(q) || (v.definition || '').toLowerCase().includes(q) || (v.personalMeaning || '').toLowerCase().includes(q));
+      items.sort(sortFn);
+
+      if (!items.length) {
+        html = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-ornament">❦</div><h3>Vocabulary notebook is empty</h3><p>Select any unfamiliar word while reading and click <strong>Vocab</strong> to save it.</p></div>`;
+      } else {
+        html = items.map((v) => `
+          <article class="cp-card">
+            <div class="cp-card-head">
+              <span>${escapeHtml(v.bookTitle)} · ${escapeHtml(v.chapterLabel)}</span>
+            </div>
+            <div class="vocab-word-head" style="font-size:1.45rem;margin-bottom:2px;">${escapeHtml(v.word)}</div>
+            ${v.definition ? `<p class="note-body"><strong>Definition:</strong> ${escapeHtml(v.definition)}</p>` : ''}
+            ${v.personalMeaning ? `<p class="note-body"><strong>Note:</strong> ${escapeHtml(v.personalMeaning)}</p>` : ''}
+            ${v.sentence ? `<blockquote class="note-quote">“${escapeHtml(v.sentence)}”</blockquote>` : ''}
+            <div class="cp-card-actions">
+              <button class="card-read-link" data-cp-jump="${v.bookId}" data-cp-ch="${v.chapterIdx}" data-cp-quote="${escapeHtml(v.sentence || v.word)}">Open Context</button>
+              <button class="card-info-link" data-cp-del-voc="${v.id}">Delete</button>
+            </div>
+          </article>
+        `).join('');
+      }
+    } else if (cpActiveTab === 'bookmarks') {
+      const bmkRows = [];
+      Object.entries(state.bookmarks || {}).forEach(([bid, chArr]) => {
+        if (bookFilter !== 'all' && bid !== bookFilter) return;
+        const b = findBookById(bid);
+        if (!b) return;
+        (chArr || []).forEach((chIdx) => {
+          const ch = b.chapters?.[chIdx];
+          const label = ch ? `${ch.roman}: ${ch.title}` : `Chapter ${chIdx + 1}`;
+          if (q && !b.title.toLowerCase().includes(q) && !label.toLowerCase().includes(q)) return;
+          bmkRows.push({ bookId: bid, bookTitle: b.title, author: b.author, chapterIdx: chIdx, label });
+        });
+      });
+
+      if (!bmkRows.length) {
+        html = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-ornament">❦</div><h3>No bookmarks saved</h3><p>Use the bookmark icon in the reader toolbar to mark chapters.</p></div>`;
+      } else {
+        html = bmkRows.map((b) => `
+          <article class="cp-card">
+            <div class="cp-card-head">
+              <span>${escapeHtml(b.bookTitle)}</span>
+              <span>Bookmark</span>
+            </div>
+            <h3 class="card-title" style="margin:0;">${escapeHtml(b.label)}</h3>
+            <div class="cp-card-actions">
+              <button class="card-read-link" data-cp-jump="${b.bookId}" data-cp-ch="${b.chapterIdx}" data-cp-quote="">Resume Chapter</button>
+              <button class="card-info-link" data-cp-del-bmk="${b.bookId}::${b.chapterIdx}">Remove</button>
+            </div>
+          </article>
+        `).join('');
+      }
+    }
+
+    els.commonplaceList.innerHTML = html;
+
+    els.commonplaceList.querySelectorAll('[data-cp-jump]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        jumpToPassage(btn.dataset.cpJump, Number(btn.dataset.cpCh), btn.dataset.cpQuote || '');
+      });
+    });
+
+    els.commonplaceList.querySelectorAll('[data-cp-edit-hl]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const hl = studio.highlights.find((x) => x.id === btn.dataset.cpEditHl);
+        if (!hl) return;
+        editingNoteHighlightId = hl.id;
+        els.noteModalExcerpt.textContent = `“${hl.text}”`;
+        els.noteModalTextarea.value = hl.note || '';
+        els.noteModalBackdrop.hidden = false;
+        els.noteModalTextarea.focus();
+      });
+    });
+
+    els.commonplaceList.querySelectorAll('[data-cp-del-hl]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        window.VellumHighlighter.deleteHighlight(btn.dataset.cpDelHl);
+        renderCommonplaceBook();
+        renderHeaderState();
+        showToast('Highlight deleted');
+      });
+    });
+
+    els.commonplaceList.querySelectorAll('[data-cp-copy-qt]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(btn.dataset.cpCopyQt);
+          showToast('Quotation copied');
+        } catch {
+          showToast('Copy unavailable');
+        }
+      });
+    });
+
+    els.commonplaceList.querySelectorAll('[data-cp-del-qt]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        window.VellumHighlighter.deleteQuotation(btn.dataset.cpDelQt);
+        renderCommonplaceBook();
+        renderHeaderState();
+        showToast('Quotation removed');
+      });
+    });
+
+    els.commonplaceList.querySelectorAll('[data-cp-del-voc]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        window.VellumHighlighter.deleteVocabulary(btn.dataset.cpDelVoc);
+        renderCommonplaceBook();
+        renderHeaderState();
+        showToast('Vocabulary word removed');
+      });
+    });
+
+    els.commonplaceList.querySelectorAll('[data-cp-del-bmk]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [bid, cidx] = btn.dataset.cpDelBmk.split('::');
+        state.bookmarks[bid] = (state.bookmarks[bid] || []).filter((x) => x !== Number(cidx));
+        saveState();
+        renderCommonplaceBook();
+        renderHeaderState();
+        showToast('Bookmark removed');
+      });
+    });
+  }
+
+  /* ---------- Text Selection, Highlighting & Vocabulary ---------- */
   function handleTextSelection() {
     if (currentView !== 'reader') return;
     const sel = window.getSelection();
@@ -1374,9 +1950,17 @@
 
     const range = sel.getRangeAt(0);
     const rect = range.getBoundingClientRect();
-    pendingSelection = { text };
+    let sentence = text;
+    const pEl = sel.anchorNode?.parentElement?.closest('p');
+    if (pEl) {
+      const pText = pEl.textContent || '';
+      const firstWord = text.split(/\s+/)[0];
+      const matchSent = pText.split(/(?<=[.!?])\s+/).find((s) => s.includes(firstWord));
+      if (matchSent) sentence = matchSent.trim();
+    }
+    pendingSelection = { text, sentence };
 
-    const left = Math.max(120, Math.min(window.innerWidth - 120, rect.left + rect.width / 2));
+    const left = Math.max(165, Math.min(window.innerWidth - 165, rect.left + rect.width / 2));
     const top = Math.max(60, rect.top - 10);
     els.selectionPopover.style.left = `${left}px`;
     els.selectionPopover.style.top = `${top}px`;
@@ -1387,40 +1971,57 @@
     els.selectionPopover.hidden = true;
   }
 
-  function saveHighlightOrNote(color = 'gold', noteText = '') {
-    if (!pendingSelection || !activeBookId) return;
-    state.notes.unshift({
-      id: `n_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      bookId: activeBookId,
-      chapterIndex: activeChapterIdx,
-      quote: pendingSelection.text,
-      note: noteText.trim(),
+  function saveHighlightOrNote(color = 'yellow', noteText = '') {
+    if (!pendingSelection || !activeBookId || !window.VellumHighlighter) return;
+    const book = findBookById(activeBookId);
+    if (!book) return;
+    window.VellumHighlighter.addHighlight({
+      book,
+      chapterIdx: activeChapterIdx,
+      text: pendingSelection.text,
       color,
-      createdAt: Date.now()
+      note: noteText
     });
-    saveState();
     window.getSelection()?.removeAllRanges();
     hideSelectionPopover();
     renderChapter();
+    renderHeaderState();
     showToast(noteText ? 'Margin note saved' : 'Passage highlighted');
   }
 
-  async function lookupWord(rawText) {
-    const word = rawText.split(/\s+/)[0].replace(/[^a-zA-Z'-]/g, '').toLowerCase();
-    if (!word) return;
-    showToast(`Looking up “${word}”…`);
+  async function openVocabModalFromSelection() {
+    if (!pendingSelection || !activeBookId) return;
+    const word = pendingSelection.text.split(/\s+/)[0].replace(/[^a-zA-Z'-]/g, '');
+    if (!word) {
+      showToast('Select a word to add to Vocabulary');
+      return;
+    }
+    const sentence = pendingSelection.sentence || pendingSelection.text;
+    pendingVocab = { word, sentence, definition: '' };
+    hideSelectionPopover();
+
+    els.vocabModalWord.textContent = word;
+    els.vocabModalDef.textContent = 'Looking up dictionary definition…';
+    els.vocabModalSentence.textContent = `“${sentence}”`;
+    els.vocabPersonalInput.value = '';
+    els.vocabModalBackdrop.hidden = false;
+    els.vocabPersonalInput.focus();
+
     try {
-      const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
+      const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word.toLowerCase())}`);
       if (!res.ok) throw new Error('Not found');
       const data = await res.json();
       const meaning = data[0]?.meanings?.[0];
       const def = meaning?.definitions?.[0]?.definition;
       if (def) {
-        showToast(`${word} (${meaning.partOfSpeech}): ${def.slice(0, 110)}${def.length > 110 ? '…' : ''}`);
+        const formatted = `(${meaning.partOfSpeech}) ${def}`;
+        pendingVocab.definition = formatted;
+        els.vocabModalDef.textContent = formatted;
         return;
       }
+      els.vocabModalDef.textContent = 'No dictionary entry found; add your personal meaning below.';
     } catch {
-      showToast(`“${word}” — offline dictionary unavailable; saved selection ready to note.`);
+      els.vocabModalDef.textContent = 'Dictionary unavailable offline; add your personal meaning below.';
     }
   }
 
@@ -1518,6 +2119,10 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
     els.navShelfBtn.addEventListener('click', () => setActiveView('shelf'));
+    els.navCommonplaceBtn.addEventListener('click', () => {
+      setActiveView('commonplace');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
 
     els.browseAllStacksBtn.addEventListener('click', () => {
       setActiveView('stacks');
@@ -1601,6 +2206,117 @@
       if (currentView === 'shelf') els.navLibraryBtn.click();
     });
 
+    // Commonplace Book controls
+    els.commonplaceTabs.querySelectorAll('[data-cp-tab]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        cpActiveTab = tab.dataset.cpTab;
+        els.commonplaceTabs.querySelectorAll('[data-cp-tab]').forEach((t) => {
+          t.classList.toggle('active', t === tab);
+          t.setAttribute('aria-selected', String(t === tab));
+        });
+        renderCommonplaceBook();
+      });
+    });
+
+    els.cpSearchInput.addEventListener('input', renderCommonplaceBook);
+    els.cpBookFilter.addEventListener('change', renderCommonplaceBook);
+    els.cpColorFilter.addEventListener('change', renderCommonplaceBook);
+    els.cpSortSelect.addEventListener('change', renderCommonplaceBook);
+
+    els.exportMarkdownBtn.addEventListener('click', () => {
+      if (!window.VellumHighlighter) return;
+      const md = window.VellumHighlighter.exportMarkdown();
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'vellum-commonplace-book.md';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported Commonplace Book (.md)');
+    });
+
+    // Reader language & bilingual controls
+    els.langSelector.querySelectorAll('.lang-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setReaderLanguage(btn.dataset.lang));
+    });
+    els.toggleBilingualBtn.addEventListener('click', () => {
+      bilingualMode = !bilingualMode;
+      els.toggleBilingualBtn.classList.toggle('active', bilingualMode);
+      renderChapter();
+    });
+    els.translateChapterNowBtn.addEventListener('click', translateCurrentChapter);
+    els.restoreOriginalBtn.addEventListener('click', () => setReaderLanguage('en'));
+
+    // Optional Reading Timer controls
+    els.toggleTimerBtn.addEventListener('click', () => {
+      const wasHidden = els.timerPanel.hidden;
+      closeFloatingPanels();
+      els.timerPanel.hidden = !wasHidden;
+      els.toggleTimerBtn.classList.toggle('active', wasHidden || window.VellumTimer?.getState().running);
+      updateTimerStatsDisplay();
+    });
+
+    els.timerModeStopwatchBtn.addEventListener('click', () => {
+      window.VellumTimer.setMode('stopwatch');
+      updateTimerStatsDisplay();
+    });
+    els.timerModeCountdownBtn.addEventListener('click', () => {
+      window.VellumTimer.setMode('countdown');
+      updateTimerStatsDisplay();
+    });
+    els.timerStartPauseBtn.addEventListener('click', () => {
+      const ts = window.VellumTimer.getState();
+      if (ts.running) {
+        window.VellumTimer.pause();
+      } else {
+        const pct = parseInt(els.statusScrollPct.textContent || '0', 10) || 0;
+        window.VellumTimer.start(activeBookId, pct);
+      }
+      updateTimerStatsDisplay();
+    });
+    els.timerResetBtn.addEventListener('click', () => {
+      window.VellumTimer.reset();
+      updateTimerStatsDisplay();
+    });
+    els.timerFinishBtn.addEventListener('click', () => {
+      const book = findBookById(activeBookId);
+      const ch = book?.chapters?.[activeChapterIdx];
+      const chWords = ch ? ch.paragraphs.reduce((s, p) => s + countWords(p), 0) : 0;
+      const pct = parseInt(els.statusScrollPct.textContent || '0', 10) || 0;
+      const summary = window.VellumTimer.finishSession({
+        book,
+        chapterIdx: activeChapterIdx,
+        chapterTitle: ch?.title || '',
+        scrollPct: pct,
+        chapterWords: chWords
+      });
+      updateTimerStatsDisplay();
+      showSessionSummaryModal(summary);
+    });
+    els.countdownPresetsGroup.querySelectorAll('.preset-chip[data-mins]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        els.countdownPresetsGroup.querySelectorAll('.preset-chip[data-mins]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        window.VellumTimer.setCountdownMinutes(Number(btn.dataset.mins));
+        updateTimerStatsDisplay();
+      });
+    });
+    els.applyCustomTimerBtn.addEventListener('click', () => {
+      const val = Number(els.customTimerMins.value);
+      if (!val || val < 1) return;
+      els.countdownPresetsGroup.querySelectorAll('.preset-chip[data-mins]').forEach((b) => b.classList.remove('active'));
+      window.VellumTimer.setCountdownMinutes(val);
+      updateTimerStatsDisplay();
+    });
+    els.wpmRange.addEventListener('input', (e) => {
+      window.VellumTimer.setWpm(Number(e.target.value));
+      updateTimerStatsDisplay();
+      renderChapter();
+    });
+    els.closeSessionSummaryBtn.addEventListener('click', () => { els.sessionSummaryBackdrop.hidden = true; });
+    els.doneSessionSummaryBtn.addEventListener('click', () => { els.sessionSummaryBackdrop.hidden = true; });
+
     // Theme switches (both header and typography panel)
     document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
       btn.addEventListener('click', () => applyTheme(btn.dataset.themeChoice));
@@ -1681,6 +2397,13 @@
       });
     });
 
+    document.querySelectorAll('[data-layout]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.prefs.layout = btn.dataset.layout;
+        applyTypographyPrefs();
+      });
+    });
+
     els.fontSizeRange.addEventListener('input', (e) => {
       state.prefs.size = Number(e.target.value);
       applyTypographyPrefs();
@@ -1713,6 +2436,11 @@
     document.addEventListener('keyup', (e) => {
       if (e.shiftKey) setTimeout(handleTextSelection, 10);
     });
+    document.addEventListener('click', (e) => {
+      if (!els.highlightEditPopover.hidden && !els.highlightEditPopover.contains(e.target) && !e.target.closest('mark.hl-mark')) {
+        hideHighlightEditPopover();
+      }
+    });
 
     els.selectionPopover.querySelectorAll('[data-hl-color]').forEach((btn) => {
       btn.addEventListener('click', () => saveHighlightOrNote(btn.dataset.hlColor, ''));
@@ -1720,6 +2448,7 @@
 
     els.addNoteFromSelBtn.addEventListener('click', () => {
       if (!pendingSelection) return;
+      editingNoteHighlightId = null;
       hideSelectionPopover();
       els.noteModalExcerpt.textContent = `“${pendingSelection.text}”`;
       els.noteModalTextarea.value = '';
@@ -1727,10 +2456,28 @@
       els.noteModalTextarea.focus();
     });
 
-    els.defineWordBtn.addEventListener('click', () => {
-      if (!pendingSelection) return;
-      lookupWord(pendingSelection.text);
+    els.saveQuoteFromSelBtn.addEventListener('click', () => {
+      if (!pendingSelection || !activeBookId || !window.VellumHighlighter) return;
+      const book = findBookById(activeBookId);
+      if (!book) return;
+      window.VellumHighlighter.addQuotation({
+        book,
+        chapterIdx: activeChapterIdx,
+        text: pendingSelection.text
+      });
+      window.getSelection()?.removeAllRanges();
       hideSelectionPopover();
+      renderHeaderState();
+      showToast('Saved to Favourite Quotations');
+    });
+
+    els.saveVocabFromSelBtn.addEventListener('click', openVocabModalFromSelection);
+
+    els.translateSelBtn.addEventListener('click', () => {
+      if (!pendingSelection) return;
+      const txt = pendingSelection.text;
+      hideSelectionPopover();
+      translateSelectedText(txt);
     });
 
     els.copyQuoteBtn.addEventListener('click', async () => {
@@ -1746,12 +2493,87 @@
       hideSelectionPopover();
     });
 
+    // Existing highlight edit popover actions
+    els.highlightEditPopover.querySelectorAll('[data-edit-color]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!activeHighlightEditId || !window.VellumHighlighter) return;
+        window.VellumHighlighter.updateHighlight(activeHighlightEditId, { color: btn.dataset.editColor });
+        hideHighlightEditPopover();
+        renderChapter();
+        showToast('Highlight colour updated');
+      });
+    });
+
+    els.editHighlightNoteBtn.addEventListener('click', () => {
+      if (!activeHighlightEditId || !window.VellumHighlighter) return;
+      const studio = window.VellumHighlighter.getStudio();
+      const hl = studio.highlights.find((h) => h.id === activeHighlightEditId);
+      if (!hl) return;
+      editingNoteHighlightId = hl.id;
+      hideHighlightEditPopover();
+      els.noteModalExcerpt.textContent = `“${hl.text}”`;
+      els.noteModalTextarea.value = hl.note || '';
+      els.noteModalBackdrop.hidden = false;
+      els.noteModalTextarea.focus();
+    });
+
+    els.deleteHighlightBtn.addEventListener('click', () => {
+      if (!activeHighlightEditId || !window.VellumHighlighter) return;
+      window.VellumHighlighter.deleteHighlight(activeHighlightEditId);
+      hideHighlightEditPopover();
+      renderChapter();
+      renderHeaderState();
+      showToast('Highlight deleted');
+    });
+
     els.saveNoteBtn.addEventListener('click', () => {
-      saveHighlightOrNote('gold', els.noteModalTextarea.value);
+      if (editingNoteHighlightId && window.VellumHighlighter) {
+        window.VellumHighlighter.updateHighlight(editingNoteHighlightId, { note: els.noteModalTextarea.value });
+        editingNoteHighlightId = null;
+        els.noteModalBackdrop.hidden = true;
+        if (currentView === 'commonplace') renderCommonplaceBook();
+        else renderChapter();
+        showToast('Note updated');
+        return;
+      }
+      saveHighlightOrNote('purple', els.noteModalTextarea.value);
       els.noteModalBackdrop.hidden = true;
     });
-    els.cancelNoteBtn.addEventListener('click', () => { els.noteModalBackdrop.hidden = true; });
-    els.closeNoteModalBtn.addEventListener('click', () => { els.noteModalBackdrop.hidden = true; });
+    els.cancelNoteBtn.addEventListener('click', () => { editingNoteHighlightId = null; els.noteModalBackdrop.hidden = true; });
+    els.closeNoteModalBtn.addEventListener('click', () => { editingNoteHighlightId = null; els.noteModalBackdrop.hidden = true; });
+
+    // Vocabulary modal actions
+    els.saveVocabBtn.addEventListener('click', () => {
+      if (!pendingVocab || !activeBookId || !window.VellumHighlighter) return;
+      const book = findBookById(activeBookId);
+      if (!book) return;
+      window.VellumHighlighter.addVocabulary({
+        book,
+        chapterIdx: activeChapterIdx,
+        word: pendingVocab.word,
+        definition: pendingVocab.definition,
+        sentence: pendingVocab.sentence,
+        personalMeaning: els.vocabPersonalInput.value
+      });
+      pendingVocab = null;
+      els.vocabModalBackdrop.hidden = true;
+      renderHeaderState();
+      showToast('Saved to Vocabulary Notebook');
+    });
+    els.cancelVocabBtn.addEventListener('click', () => { els.vocabModalBackdrop.hidden = true; });
+    els.closeVocabModalBtn.addEventListener('click', () => { els.vocabModalBackdrop.hidden = true; });
+
+    // Translation modal actions
+    els.closeTranslationModalBtn.addEventListener('click', () => { els.translationModalBackdrop.hidden = true; });
+    els.doneTranslationModalBtn.addEventListener('click', () => { els.translationModalBackdrop.hidden = true; });
+    els.copyTranslationBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(els.translationModalResult.textContent || '');
+        showToast('Translation copied');
+      } catch {
+        showToast('Copy unavailable');
+      }
+    });
 
     // Dossier close
     els.closeDossierBtn.addEventListener('click', closeDossier);
@@ -1794,6 +2616,18 @@
 
   /* ---------- Initialize ---------- */
   function init() {
+    if (window.VellumHighlighter && state.notes?.length) {
+      window.VellumHighlighter.migrateLegacyNotes(state.notes, findBookById);
+    }
+    if (window.VellumTimer) {
+      window.VellumTimer.init({
+        onTick: updateTimerStatsDisplay,
+        onCountdownComplete: () => {
+          updateTimerStatsDisplay();
+          showToast('Countdown complete — great reading session!');
+        }
+      });
+    }
     applyTheme(state.theme);
     applyTypographyPrefs();
     bindEvents();

@@ -47,6 +47,9 @@
         <button class="nav-pill" data-view="shelf" id="navShelfBtn">
           My Shelf <span class="count-badge" id="shelfCountBadge">0</span>
         </button>
+        <button class="nav-pill" data-view="commonplace" id="navCommonplaceBtn">
+          Commonplace <span class="count-badge" id="commonplaceCountBadge">0</span>
+        </button>
         <button class="nav-pill" id="resumeReadingHeaderBtn" hidden>
           <span class="pulse-dot" aria-hidden="true"></span>
           Resume
@@ -246,6 +249,60 @@
       </div>
     </section>
 
+    <!-- Commonplace Book (Highlighter Studio) -->
+    <section class="commonplace-section" id="commonplaceSection" hidden>
+      <div class="catalog-header">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px;">
+            <span class="eyebrow-ornament">❦</span>
+            <span>Highlighter Studio &amp; Notebook</span>
+          </div>
+          <h2 class="catalog-title">Commonplace Book</h2>
+          <p class="catalog-subtitle">Your saved passages, personal reflections, quotations, vocabulary, and bookmarks.</p>
+        </div>
+
+        <div class="catalog-controls">
+          <button class="btn-secondary" id="exportMarkdownBtn">Export Markdown (.md)</button>
+        </div>
+      </div>
+
+      <div class="genre-tabs" id="commonplaceTabs" role="tablist" aria-label="Commonplace sections">
+        <button class="genre-pill active" data-cp-tab="highlights" role="tab" aria-selected="true">All Highlights</button>
+        <button class="genre-pill" data-cp-tab="quotations" role="tab">Favourite Quotations</button>
+        <button class="genre-pill" data-cp-tab="notes" role="tab">Personal Notes</button>
+        <button class="genre-pill" data-cp-tab="vocabulary" role="tab">Vocabulary</button>
+        <button class="genre-pill" data-cp-tab="bookmarks" role="tab">Bookmarks</button>
+      </div>
+
+      <div class="commonplace-filters">
+        <div class="search-field">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <input type="search" id="cpSearchInput" placeholder="Search saved passages, notes, or words…" autocomplete="off" />
+        </div>
+        <select id="cpBookFilter" class="sort-select" aria-label="Filter by book">
+          <option value="all">All Books</option>
+        </select>
+        <select id="cpColorFilter" class="sort-select" aria-label="Filter by highlight colour">
+          <option value="all">All Colours</option>
+          <option value="yellow">Yellow · Important</option>
+          <option value="green">Green · Inspiring</option>
+          <option value="blue">Blue · Ideas</option>
+          <option value="pink">Pink · Favourite</option>
+          <option value="orange">Orange · Revisit</option>
+          <option value="purple">Purple · Reflection</option>
+        </select>
+        <select id="cpSortSelect" class="sort-select" aria-label="Sort saved items">
+          <option value="newest">Newest First</option>
+          <option value="oldest">Oldest First</option>
+        </select>
+      </div>
+
+      <div class="commonplace-list" id="commonplaceList"></div>
+    </section>
+
     <footer class="site-footer">
       <div class="footer-inner">
         <div class="footer-brand">
@@ -281,6 +338,21 @@
       </div>
 
       <div class="reader-toolbar-right">
+        <div class="lang-selector" id="langSelector" role="group" aria-label="Reading language">
+          <button class="lang-btn active" data-lang="en">English</button>
+          <button class="lang-btn" data-lang="hi">हिंदी</button>
+          <button class="lang-btn" data-lang="fr">Français</button>
+          <button class="lang-btn" data-lang="es">Español</button>
+        </div>
+
+        <button class="reader-icon-btn" id="toggleTimerBtn" title="Optional Reading Timer" aria-label="Reading Timer">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <circle cx="12" cy="13" r="8"/>
+            <path d="M12 9v4l2.5 1.5M9 2h6"/>
+          </svg>
+          <span class="btn-label" id="toolbarTimerLabel">Timer</span>
+        </button>
+
         <button class="reader-icon-btn" id="toggleTocBtn" title="Table of Contents (T)" aria-label="Table of Contents">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
             <path d="M4 6h16M4 12h12M4 18h14"/>
@@ -335,6 +407,16 @@
           <span id="chapterWordCount">840 words</span>
         </div>
         <div class="chapter-divider" aria-hidden="true"><span>❦</span></div>
+      </div>
+
+      <!-- Machine Translation Notice Banner -->
+      <div class="translation-banner" id="translationBanner" hidden>
+        <span id="translationBannerText">Machine-generated translation</span>
+        <div class="translation-banner-actions">
+          <button class="banner-link-btn" id="toggleBilingualBtn">Side-by-side</button>
+          <button class="banner-link-btn" id="translateChapterNowBtn" hidden>Translate Full Chapter</button>
+          <button class="banner-link-btn" id="restoreOriginalBtn">Return to Original English</button>
+        </div>
       </div>
 
       <div class="prose-container" id="proseContainer">
@@ -452,6 +534,60 @@
         <button class="seg-btn active" data-align="left">Ragged Right</button>
         <button class="seg-btn" data-align="justify">Book Justified</button>
       </div>
+      <div class="segmented-row mt-8">
+        <button class="seg-btn active" data-layout="single">Single Page</button>
+        <button class="seg-btn" data-layout="spread">2-Page Spread</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Optional Reading Timer & Speed Panel -->
+  <aside class="floating-panel timer-panel" id="timerPanel" hidden aria-label="Optional Reading Timer">
+    <div class="panel-header">
+      <h3>Reading Timer</h3>
+      <button class="close-panel-btn" data-close-panel="timerPanel" aria-label="Close">×</button>
+    </div>
+
+    <div class="segmented-row">
+      <button class="seg-btn active" id="timerModeStopwatchBtn" data-timer-mode="stopwatch">Stopwatch</button>
+      <button class="seg-btn" id="timerModeCountdownBtn" data-timer-mode="countdown">Countdown</button>
+    </div>
+
+    <div class="timer-clock-face" id="timerClockFace">00:00</div>
+
+    <div class="timer-controls-row">
+      <button class="btn-primary" id="timerStartPauseBtn" style="padding:8px 18px;font-size:0.84rem;">Start</button>
+      <button class="btn-secondary" id="timerResetBtn" style="padding:8px 14px;font-size:0.84rem;">Reset</button>
+      <button class="btn-ghost" id="timerFinishBtn" style="padding:8px 12px;font-size:0.84rem;">Finish</button>
+    </div>
+
+    <div class="pref-group mt-12" id="countdownPresetsGroup" hidden>
+      <label class="pref-label">Countdown Duration</label>
+      <div class="countdown-presets">
+        <button class="preset-chip" data-mins="5">5m</button>
+        <button class="preset-chip" data-mins="10">10m</button>
+        <button class="preset-chip active" data-mins="15">15m</button>
+        <button class="preset-chip" data-mins="20">20m</button>
+        <button class="preset-chip" data-mins="30">30m</button>
+        <div class="custom-mins-wrap">
+          <input type="number" id="customTimerMins" min="1" max="180" placeholder="min" aria-label="Custom minutes" />
+          <button class="preset-chip" id="applyCustomTimerBtn">Set</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="pref-group mt-12">
+      <div class="pref-row-between">
+        <label class="pref-label" for="wpmRange">Reading Speed (est.)</label>
+        <span class="pref-value" id="wpmVal">200 WPM</span>
+      </div>
+      <input type="range" id="wpmRange" min="100" max="450" step="10" value="200" />
+    </div>
+
+    <div class="timer-stats-box">
+      <div class="timer-stat-row"><span>Est. chapter time</span><strong id="timerEstChapter">—</strong></div>
+      <div class="timer-stat-row"><span>Est. remaining</span><strong id="timerEstRemaining">—</strong></div>
+      <div class="timer-stat-row"><span>Book active time</span><strong id="timerBookTotal">00:00</strong></div>
     </div>
   </aside>
 
@@ -505,13 +641,31 @@
 
   <!-- Text Selection Floating Action Bar -->
   <div class="selection-popover" id="selectionPopover" hidden role="toolbar" aria-label="Passage actions">
-    <button class="sel-dot gold" data-hl-color="gold" title="Highlight Amber"></button>
-    <button class="sel-dot rose" data-hl-color="rose" title="Highlight Rose"></button>
-    <button class="sel-dot sage" data-hl-color="sage" title="Highlight Sage"></button>
+    <button class="sel-dot yellow" data-hl-color="yellow" title="Yellow: Important information"></button>
+    <button class="sel-dot green" data-hl-color="green" title="Green: Inspiring passages"></button>
+    <button class="sel-dot blue" data-hl-color="blue" title="Blue: Interesting ideas"></button>
+    <button class="sel-dot pink" data-hl-color="pink" title="Pink: Favourite passages"></button>
+    <button class="sel-dot orange" data-hl-color="orange" title="Orange: Revisit"></button>
+    <button class="sel-dot purple" data-hl-color="purple" title="Purple: Reflection"></button>
     <span class="sel-sep"></span>
     <button class="sel-action" id="addNoteFromSelBtn">Note</button>
-    <button class="sel-action" id="defineWordBtn">Define</button>
+    <button class="sel-action" id="saveQuoteFromSelBtn">Quote</button>
+    <button class="sel-action" id="saveVocabFromSelBtn">Vocab</button>
+    <button class="sel-action" id="translateSelBtn">Translate</button>
     <button class="sel-action" id="copyQuoteBtn">Copy</button>
+  </div>
+
+  <!-- Existing Highlight Edit Popover -->
+  <div class="selection-popover" id="highlightEditPopover" hidden role="toolbar" aria-label="Edit highlight">
+    <button class="sel-dot yellow" data-edit-color="yellow" title="Change to Yellow"></button>
+    <button class="sel-dot green" data-edit-color="green" title="Change to Green"></button>
+    <button class="sel-dot blue" data-edit-color="blue" title="Change to Blue"></button>
+    <button class="sel-dot pink" data-edit-color="pink" title="Change to Pink"></button>
+    <button class="sel-dot orange" data-edit-color="orange" title="Change to Orange"></button>
+    <button class="sel-dot purple" data-edit-color="purple" title="Change to Purple"></button>
+    <span class="sel-sep"></span>
+    <button class="sel-action" id="editHighlightNoteBtn">Edit Note</button>
+    <button class="sel-action" id="deleteHighlightBtn">Delete</button>
   </div>
 
   <!-- Margin Note Modal -->
@@ -538,10 +692,63 @@
     </div>
   </div>
 
+  <!-- Reading Session Summary Modal -->
+  <div class="modal-backdrop" id="sessionSummaryBackdrop" hidden>
+    <div class="modal-card small" role="dialog" aria-modal="true" aria-labelledby="sessionSummaryTitle">
+      <div class="modal-header">
+        <h3 id="sessionSummaryTitle">Reading Session Summary</h3>
+        <button class="close-panel-btn" id="closeSessionSummaryBtn" aria-label="Close">×</button>
+      </div>
+      <div class="session-summary-grid" id="sessionSummaryBody"></div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="doneSessionSummaryBtn">Continue Reading</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vocabulary Notebook Modal -->
+  <div class="modal-backdrop" id="vocabModalBackdrop" hidden>
+    <div class="modal-card small" role="dialog" aria-modal="true" aria-labelledby="vocabModalTitle">
+      <div class="modal-header">
+        <h3 id="vocabModalTitle">Save Vocabulary Word</h3>
+        <button class="close-panel-btn" id="closeVocabModalBtn" aria-label="Close">×</button>
+      </div>
+      <div class="vocab-word-head" id="vocabModalWord">—</div>
+      <p class="vocab-def-box" id="vocabModalDef">Looking up dictionary definition…</p>
+      <blockquote class="note-excerpt" id="vocabModalSentence"></blockquote>
+      <textarea id="vocabPersonalInput" rows="3" placeholder="Personal meaning, nuance, or memory note…"></textarea>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="cancelVocabBtn">Cancel</button>
+        <button class="btn-primary" id="saveVocabBtn">Save to Vocabulary</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Selection / Paragraph Translation Popover Modal -->
+  <div class="modal-backdrop" id="translationModalBackdrop" hidden>
+    <div class="modal-card small" role="dialog" aria-modal="true" aria-labelledby="translationModalTitle">
+      <div class="modal-header">
+        <h3 id="translationModalTitle">Passage Translation</h3>
+        <button class="close-panel-btn" id="closeTranslationModalBtn" aria-label="Close">×</button>
+      </div>
+      <div class="translation-modal-meta" id="translationModalMeta">Machine-generated translation</div>
+      <blockquote class="note-excerpt" id="translationModalSource"></blockquote>
+      <div class="translation-modal-result" id="translationModalResult">Translating…</div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="copyTranslationBtn">Copy Translation</button>
+        <button class="btn-primary" id="doneTranslationModalBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="novels-data.js"></script>
+  <script src="covers.js"></script>
+  <script src="translation.js"></script>
+  <script src="timer.js"></script>
+  <script src="highlighter.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
