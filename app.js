@@ -1382,13 +1382,13 @@
     pagesPerView = (layout === 'page2' && window.innerWidth > 900) ? 2 : 1;
     const innerW = Math.max(240, (els.bookClip ? els.bookClip.clientWidth : els.bookViewport.clientWidth));
     const gap = pagesPerView === 2 ? 64 : 48;
-    const colW = pagesPerView === 2 ? Math.floor((innerW - gap) / 2) : innerW;
+    const colW = pagesPerView === 2 ? Math.floor((innerW - gap - 4) / 2) : innerW;
 
     els.proseContainer.style.columnWidth = `${colW}px`;
     els.proseContainer.style.columnGap = `${gap}px`;
     els.proseContainer.style.transform = 'translateX(0px)';
 
-    pageStridePx = colW + gap;
+    pageStridePx = pagesPerView === 2 ? (innerW + gap) / 2 : (innerW + gap);
     totalPages = Math.max(1, Math.round((els.proseContainer.scrollWidth + gap) / pageStridePx));
     if (currentPageIdx >= totalPages) currentPageIdx = Math.max(0, totalPages - pagesPerView);
     if (pagesPerView === 2 && currentPageIdx % 2 !== 0) currentPageIdx = Math.max(0, currentPageIdx - 1);
