@@ -2848,6 +2848,56 @@ mark.hl-mark.hl-pulse {
   text-overflow: ellipsis;
 }
 
+/* Reader Ratings */
+.rating-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}
+
+.rating-badge .star-icon {
+  color: var(--gold);
+}
+
+.dossier-rating-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 0.84rem;
+}
+
+.star-rating-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.star-btn {
+  font-size: 1.15rem;
+  line-height: 1;
+  color: var(--border-strong);
+  padding: 2px;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.star-btn:hover,
+.star-btn.filled {
+  color: var(--gold);
+}
+
+.star-btn:hover {
+  transform: scale(1.15);
+}
+
 @layer responsive {
   @media (max-width: 1360px) {
     .reader-icon-btn .btn-label {
@@ -2942,6 +2992,56 @@ mark.hl-mark.hl-pulse {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Reader Ratings */
+.rating-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}
+
+.rating-badge .star-icon {
+  color: var(--gold);
+}
+
+.dossier-rating-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 0.84rem;
+}
+
+.star-rating-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.star-btn {
+  font-size: 1.15rem;
+  line-height: 1;
+  color: var(--border-strong);
+  padding: 2px;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.star-btn:hover,
+.star-btn.filled {
+  color: var(--gold);
+}
+
+.star-btn:hover {
+  transform: scale(1.15);
 }
 
 @layer responsive {

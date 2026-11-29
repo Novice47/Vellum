@@ -77,6 +77,7 @@
       .trim();
     const params = new URLSearchParams({
       title: cleanTitle,
+      fields: 'title,author_name,cover_i,isbn,edition_key,ratings_average,ratings_count',
       limit: '6'
     });
     if (cleanAuthor && !/^(classic|imported) author$/i.test(cleanAuthor)) {
@@ -89,22 +90,24 @@
     const docs = data?.docs || [];
 
     for (const doc of docs) {
-      if (!doc.cover_i && !(doc.isbn && doc.isbn.length)) continue;
       if (!titleMatches(cleanTitle, doc.title)) continue;
       if (!authorMatches(cleanAuthor, doc.author_name || [])) continue;
+      if (!doc.cover_i && !(doc.isbn && doc.isbn.length) && !doc.ratings_average) continue;
 
       const isbn = doc.isbn?.[0] || null;
       const imageUrl = doc.cover_i
         ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg?default=false`
-        : `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(isbn)}-L.jpg?default=false`;
+        : (isbn ? `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(isbn)}-L.jpg?default=false` : null);
 
       return {
         bookId: book.id,
         imageUrl,
-        provider: 'Open Library',
+        provider: imageUrl ? 'Open Library' : 'Vellum Clothbound',
         editionOrIsbn: isbn || doc.edition_key?.[0] || String(doc.cover_i || ''),
-        attribution: 'Cover metadata via Open Library Covers API',
-        status: 'found',
+        attribution: imageUrl ? 'Cover metadata via Open Library Covers API' : 'Reader rating via Open Library',
+        ratingAvg: doc.ratings_average ? Number(doc.ratings_average.toFixed(1)) : null,
+        ratingCount: doc.ratings_count ? Number(doc.ratings_count) : 0,
+        status: imageUrl ? 'found' : 'fallback',
         cachedAt: Date.now()
       };
     }
@@ -181,22 +184,43 @@
   async function resolveCover(book) {
     if (!book?.id) return null;
 
-    // 1. Local / pre-attached cover image (e.g. extracted PDF page 1 cover)
+    const cached = MEMORY_CACHE[book.id];
+    if (cached && (cached.status === 'found' || cached.ratingAvg) && cached.cachedAt) {
+      if (book.coverImage && !cached.imageUrl) {
+        cached.imageUrl = book.coverImage;
+        cached.status = 'found';
+      }
+      return cached;
+    }
+
+    // Local / pre-attached cover image (e.g. extracted PDF page 1 cover) — still fetch Open Library reader ratings
     if (book.coverImage) {
-      return {
+      let ratingAvg = null;
+      let ratingCount = 0;
+      try {
+        const ol = await lookupOpenLibrary(book);
+        if (ol?.ratingAvg) {
+          ratingAvg = ol.ratingAvg;
+          ratingCount = ol.ratingCount || 0;
+        }
+      } catch {
+        // Ignore offline rating lookup errors
+      }
+      const localMeta = {
         bookId: book.id,
         imageUrl: book.coverImage,
         provider: 'Book Edition Cover',
         editionOrIsbn: book.id,
         attribution: 'Original book cover page',
+        ratingAvg,
+        ratingCount,
         status: 'found',
         cachedAt: Date.now()
       };
-    }
-
-    const cached = MEMORY_CACHE[book.id];
-    if (cached && cached.status === 'found' && cached.imageUrl) {
-      return cached;
+      MEMORY_CACHE[book.id] = localMeta;
+      saveCache();
+      window.dispatchEvent(new CustomEvent('vellum:book-meta', { detail: { bookId: book.id, meta: localMeta } }));
+      return localMeta;
     }
     // Re-try fallback entries only after 24 hours
     if (cached && cached.status === 'fallback' && Date.now() - (cached.cachedAt || 0) < 86400000) {
@@ -254,6 +278,7 @@
       MEMORY_CACHE[book.id] = result;
       saveCache();
       INFLIGHT.delete(book.id);
+      window.dispatchEvent(new CustomEvent('vellum:book-meta', { detail: { bookId: book.id, meta: result } }));
       return result;
     })();
 

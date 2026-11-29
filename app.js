@@ -52,6 +52,7 @@
     progress: {},
     bookmarks: {},
     notes: [],
+    ratings: {},
     cachedBooks: {},
     totalSecondsRead: 0
   };
@@ -624,6 +625,34 @@
     return list;
   }
 
+  function formatRatingBadgeHtml(bookId) {
+    const userRating = state.ratings?.[bookId];
+    const meta = window.VellumCovers?.getCoverMeta(bookId);
+    const readerAvg = meta?.ratingAvg;
+    const readerCount = meta?.ratingCount;
+
+    if (readerAvg && userRating) {
+      return `<span class="rating-badge" data-rating-book="${escapeHtml(bookId)}" title="Readers: ${readerAvg}/5 (${readerCount.toLocaleString()} ratings) · Your rating: ${userRating}/5"><span class="star-icon">★</span> ${readerAvg} (${readerCount >= 1000 ? `${(readerCount / 1000).toFixed(1)}k` : readerCount}) · You: ${userRating}★</span>`;
+    }
+    if (readerAvg) {
+      return `<span class="rating-badge" data-rating-book="${escapeHtml(bookId)}" title="Open Library reader rating from ${readerCount.toLocaleString()} readers"><span class="star-icon">★</span> ${readerAvg} (${readerCount >= 1000 ? `${(readerCount / 1000).toFixed(1)}k` : readerCount})</span>`;
+    }
+    if (userRating) {
+      return `<span class="rating-badge" data-rating-book="${escapeHtml(bookId)}" title="Your rating"><span class="star-icon">★</span> ${userRating}/5</span>`;
+    }
+    return `<span class="rating-badge" data-rating-book="${escapeHtml(bookId)}"></span>`;
+  }
+
+  function setBookRating(bookId, stars) {
+    if (!state.ratings) state.ratings = {};
+    state.ratings[bookId] = stars;
+    saveState();
+    document.querySelectorAll(`[data-rating-book="${bookId}"]`).forEach((el) => {
+      el.outerHTML = formatRatingBadgeHtml(bookId);
+    });
+    showToast(`Rated ${stars} out of 5 stars`);
+  }
+
   function renderBookCardHtml(book) {
     const words = getBookWordCount(book);
     const mins = words > 0 ? getReadingMinutes(words) : null;
@@ -654,6 +683,7 @@
             <h3 class="card-title">${escapeHtml(book.title)}</h3>
           </button>
           <p class="card-author">${escapeHtml(book.author)}${book.year ? ` · ${book.year}` : ''}</p>
+          ${formatRatingBadgeHtml(book.id)}
           <p class="card-blurb">${escapeHtml(book.synopsis)}</p>
         </div>
 
@@ -699,7 +729,7 @@
     }
     const seedThemes = new Set((seedBook.themes || []).map((t) => t.toLowerCase()));
 
-    return pool
+    const scored = pool
       .filter((b) => b.id !== seedBook.id)
       .map((b) => {
         let score = 0;
@@ -710,10 +740,20 @@
         });
         return { book: b, score };
       })
-      .filter((x) => x.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, limit)
-      .map((x) => x.book);
+      .sort((a, b) => b.score - a.score);
+
+    const matched = scored.filter((x) => x.score > 0).slice(0, limit).map((x) => x.book);
+    if (matched.length < 6) {
+      const seen = new Set(matched.map((b) => b.id));
+      for (const item of scored) {
+        if (!seen.has(item.book.id)) {
+          matched.push(item.book);
+          seen.add(item.book.id);
+        }
+        if (matched.length >= Math.min(6, limit)) break;
+      }
+    }
+    return matched;
   }
 
   function renderRecommendations() {
@@ -1149,6 +1189,21 @@
         <div class="dossier-tags">
           ${(book.themes || []).map((t) => `<span class="dossier-tag">${escapeHtml(t)}</span>`).join('')}
         </div>
+        <div class="dossier-rating-box">
+          <div>
+            <strong>Reader Rating:</strong>
+            ${(() => {
+              const m = window.VellumCovers?.getCoverMeta(book.id);
+              return m?.ratingAvg
+                ? ` <span class="star-icon" style="color:var(--gold);">★</span> <strong>${m.ratingAvg}</strong>/5 (${m.ratingCount.toLocaleString()} Open Library readers)`
+                : ' <span style="color:var(--ink-muted);">No public rating data yet</span>';
+            })()}
+          </div>
+          <div class="star-rating-row" id="dossierStarRow" role="group" aria-label="Your rating">
+            <span style="color:var(--ink-muted);margin-right:4px;">Your rating:</span>
+            ${[1, 2, 3, 4, 5].map((n) => `<button class="star-btn ${(state.ratings?.[book.id] || 0) >= n ? 'filled' : ''}" data-rate-star="${n}" title="Rate ${n} star${n > 1 ? 's' : ''}">★</button>`).join('')}
+          </div>
+        </div>
         <blockquote class="hero-quote">“${escapeHtml(book.quote)}”</blockquote>
         <p class="dossier-synopsis">${escapeHtml(book.synopsis)}</p>
         ${chapters.length > 0 ? `
@@ -1196,6 +1251,16 @@
 
     els.dossierContent.querySelectorAll('[data-sim-book]').forEach((btn) => {
       btn.addEventListener('click', () => openDossier(btn.dataset.simBook));
+    });
+
+    els.dossierContent.querySelectorAll('[data-rate-star]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const stars = Number(btn.dataset.rateStar);
+        setBookRating(book.id, stars);
+        els.dossierContent.querySelectorAll('[data-rate-star]').forEach((b) => {
+          b.classList.toggle('filled', Number(b.dataset.rateStar) <= stars);
+        });
+      });
     });
 
     els.dossierContent.querySelectorAll('[data-dossier-read]').forEach((btn) => {
@@ -2814,6 +2879,15 @@
         else if (e.key.toLowerCase() === 'f') els.toggleFocusModeBtn.click();
         else if (e.key.toLowerCase() === 'b') els.toggleBookmarkBtn.click();
       }
+    });
+
+    // Live-update reader rating badges as Open Library metadata arrives
+    window.addEventListener('vellum:book-meta', (e) => {
+      const bookId = e.detail?.bookId;
+      if (!bookId) return;
+      document.querySelectorAll(`[data-rating-book="${bookId}"]`).forEach((el) => {
+        el.outerHTML = formatRatingBadgeHtml(bookId);
+      });
     });
   }
 
