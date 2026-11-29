@@ -2704,6 +2704,22 @@ mark.hl-mark.hl-pulse {
 }
 
 @layer responsive {
+  @media (max-width: 1360px) {
+    .reader-icon-btn .btn-label {
+      display: none;
+    }
+
+    .reader-book-crumb {
+      min-width: 0;
+    }
+
+    .crumb-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 170px;
+    }
+  }
+
   @media (max-width: 900px) {
     .bilingual-row {
       grid-template-columns: 1fr;
@@ -2715,6 +2731,22 @@ mark.hl-mark.hl-pulse {
 }
 
 @layer responsive {
+  @media (max-width: 1360px) {
+    .reader-icon-btn .btn-label {
+      display: none;
+    }
+
+    .reader-book-crumb {
+      min-width: 0;
+    }
+
+    .crumb-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 170px;
+    }
+  }
+
   @media (max-width: 900px) {
     .hero-grid {
       grid-template-columns: 1fr;
