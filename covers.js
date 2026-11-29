@@ -67,11 +67,17 @@
   }
 
   async function lookupOpenLibrary(book) {
-    const cleanTitle = String(book.title || '').replace(/\([^)]*\)/g, '').split(':')[0].trim();
-    const cleanAuthor = String(book.author || '').replace(/\([^)]*\)/g, '').trim();
+    const cleanTitle = String(book.title || '')
+      .replace(/\([^)]*\)/g, '')
+      .split(/[:;—]/)[0]
+      .trim();
+    const cleanAuthor = String(book.author || '')
+      .replace(/\([^)]*\)/g, '')
+      .replace(/\b(?:Sir|Dr\.?|Mrs\.?|Mr\.?)\s+/gi, '')
+      .trim();
     const params = new URLSearchParams({
       title: cleanTitle,
-      limit: '5'
+      limit: '6'
     });
     if (cleanAuthor && !/^(classic|imported) author$/i.test(cleanAuthor)) {
       params.set('author', cleanAuthor);
@@ -174,6 +180,20 @@
 
   async function resolveCover(book) {
     if (!book?.id) return null;
+
+    // 1. Local / pre-attached cover image (e.g. extracted PDF page 1 cover)
+    if (book.coverImage) {
+      return {
+        bookId: book.id,
+        imageUrl: book.coverImage,
+        provider: 'Book Edition Cover',
+        editionOrIsbn: book.id,
+        attribution: 'Original book cover page',
+        status: 'found',
+        cachedAt: Date.now()
+      };
+    }
+
     const cached = MEMORY_CACHE[book.id];
     if (cached && cached.status === 'found' && cached.imageUrl) {
       return cached;
@@ -205,6 +225,18 @@
         } catch {
           result = null;
         }
+      }
+      // 4. Archive.org own cover image for Open Stacks classical novels
+      if (!result && book.iaId) {
+        result = {
+          bookId: book.id,
+          imageUrl: `https://archive.org/services/img/${encodeURIComponent(book.iaId)}`,
+          provider: 'Internet Archive',
+          editionOrIsbn: book.iaId,
+          attribution: 'Cover image via Internet Archive',
+          status: 'found',
+          cachedAt: Date.now()
+        };
       }
 
       if (!result) {

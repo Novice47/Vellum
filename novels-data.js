@@ -5096,7 +5096,8 @@ window.VELLUM_NOVELS = [
           "Follow Renee on Social Media"
         ]
       }
-    ]
+    ],
+    "coverImage": "covers/pdf-dark-alliance-an-obsessive-mafia-romance-irish-kings-book-8.jpg"
   },
   {
     "id": "pdf-it-ends-with-us",
@@ -9043,7 +9044,8 @@ window.VELLUM_NOVELS = [
           "ISBN 978-1-5011-1036-8 ISBN 978-1-5011-1037-5 (ebook)"
         ]
       }
-    ]
+    ],
+    "coverImage": "covers/pdf-it-ends-with-us.jpg"
   },
   {
     "id": "pdf-make-me-a-mafia-romance",
@@ -12265,7 +12267,8 @@ window.VELLUM_NOVELS = [
           "Sign up now."
         ]
       }
-    ]
+    ],
+    "coverImage": "covers/pdf-make-me-a-mafia-romance.jpg"
   },
   {
     "id": "pdf-sinners-condemned-an-enemies-to-lovers-mafia-romance-sinners-anonymous-book-2",
@@ -16810,7 +16813,8 @@ window.VELLUM_NOVELS = [
           "Somme@AuthorSommeSketcher.com"
         ]
       }
-    ]
+    ],
+    "coverImage": "covers/pdf-sinners-condemned-an-enemies-to-lovers-mafia-romance-sinners-anonymous-book-2.jpg"
   },
   {
     "id": "pdf-vengeance-written-in-sin-book-1",
@@ -22085,7 +22089,8 @@ window.VELLUM_NOVELS = [
           "Instagram - emmabarrieblairauthor Tiktok - emmabarrieblair_author Facebook - Emma Barrie-Blair"
         ]
       }
-    ]
+    ],
+    "coverImage": "covers/pdf-vengeance-written-in-sin-book-1.jpg"
   },
   {
     "id": "pdf-you-make-me-better",
@@ -23839,7 +23844,8 @@ window.VELLUM_NOVELS = [
           "Instagram/Twitter – Alwaysimpatient"
         ]
       }
-    ]
+    ],
+    "coverImage": "covers/pdf-you-make-me-better.jpg"
   },
   {
     "id": "pdf-it-starts-with-us",
@@ -27813,7 +27819,8 @@ window.VELLUM_NOVELS = [
           "Author photo © Chad Griffith"
         ]
       }
-    ]
+    ],
+    "coverImage": "covers/pdf-it-starts-with-us.jpg"
   },
   {
     "id": "pdf-call-of-the-camino-a-novel",
@@ -31404,7 +31411,8 @@ window.VELLUM_NOVELS = [
           "Map 1 A simple map of the Camino Francés, tracing the route across northern Spain from Saint-Jean-Pied-de-Port to Finisterre. The route, from east to west, goes through Roncesvalles, Pamplona, Puente la Reina, Logroño, Nájera, Santo Domingo, Burgos, León, Astorga, Ponferrada, O Cebreiro, Sarria, Portomarín, and Santiago de Compostela. Labels on the map are in Spanish, showing France as Francia, Spain as España, and Portugal as Portugal.To the north lies the Mar Cantábrico or Cantabrian Sea, and to the west, the Océano Atlántico, or Atlantic Ocean. Return to map."
         ]
       }
-    ]
+    ],
+    "coverImage": "covers/pdf-call-of-the-camino-a-novel.jpg"
   },
   {
     "id": "pdf-god-of-fury-a-dark-mm-college-romance-legacy-of-gods-book-5",
@@ -40297,7 +40305,8 @@ window.VELLUM_NOVELS = [
           "About the Author"
         ]
       }
-    ]
+    ],
+    "coverImage": "covers/pdf-god-of-fury-a-dark-mm-college-romance-legacy-of-gods-book-5.jpg"
   },
   {
     "id": "pdf-grudge-match-the-matchmaker-series",
@@ -41077,7 +41086,8 @@ window.VELLUM_NOVELS = [
           "Please head to my website to learn what's in the final stages and will be coming out soon!"
         ]
       }
-    ]
+    ],
+    "coverImage": "covers/pdf-grudge-match-the-matchmaker-series.jpg"
   },
   {
     "id": "pdf-king-of-wrath-from-the-bestselling-author-of-the-twisted-series-kings-of-sin",
@@ -51851,7 +51861,8 @@ window.VELLUM_NOVELS = [
           "xo, Ana"
         ]
       }
-    ]
+    ],
+    "coverImage": "covers/pdf-king-of-wrath-from-the-bestselling-author-of-the-twisted-series-kings-of-sin.jpg"
   },
   {
     "id": "pdf-protecting-lila-seal-team-alpha-book-1",
@@ -53025,7 +53036,8 @@ window.VELLUM_NOVELS = [
           "Trouble"
         ]
       }
-    ]
+    ],
+    "coverImage": "covers/pdf-protecting-lila-seal-team-alpha-book-1.jpg"
   },
   {
     "id": "pdf-the-changeling-child",
@@ -56196,7 +56208,8 @@ window.VELLUM_NOVELS = [
           "1 3 5 7 9 8 6 4 2"
         ]
       }
-    ]
+    ],
+    "coverImage": "covers/pdf-the-changeling-child.jpg"
   },
   {
     "id": "pdf-the-rebel-and-the-rose",
@@ -61550,7 +61563,8 @@ window.VELLUM_NOVELS = [
           "locales is entirely coincidental."
         ]
       }
-    ]
+    ],
+    "coverImage": "covers/pdf-the-rebel-and-the-rose.jpg"
   },
   {
     "id": "pdf-their-virgin-prize-a-why-choose-instalove-romance",
@@ -62651,7 +62665,8 @@ window.VELLUM_NOVELS = [
           "Their Virgin Prize"
         ]
       }
-    ]
+    ],
+    "coverImage": "covers/pdf-their-virgin-prize-a-why-choose-instalove-romance.jpg"
   },
   {
     "id": "pdf-reminders-of-him-a-novel",
@@ -63082,6 +63097,7 @@ window.VELLUM_NOVELS = [
           "As soon as he gives his attention to someone at the other end of the bar, I take a drink of my coffee and close my eyes and cry because life can be so fucking cruel and hard, and I’ve wanted to quit living it so many times, but then moments like these remind me that happiness isn’t some permanent thing we’re all trying to achieve in life, it’s merely a thing that shows up every now and then, sometimes in tiny doses that are just substantial enough to keep us going."
         ]
       }
-    ]
+    ],
+    "coverImage": "covers/pdf-reminders-of-him-a-novel.jpg"
   }
 ];

@@ -32,6 +32,7 @@ except ImportError:
 BASE_DIR = Path(__file__).resolve().parent
 NOVELS_JS_PATH = BASE_DIR / "novels-data.js"
 EXTRACTED_DIR = BASE_DIR / "extracted_books"
+COVERS_DIR = BASE_DIR / "covers"
 
 PALETTES = [
     {"bg": "#14263C", "accent": "#E4B865", "ink": "#F8F2E4"},
@@ -362,6 +363,18 @@ def process_pdf(pdf_path: Path, title: str | None, author: str | None, year: int
     resolved_year = year or 2026
 
     print(f"Processing '{resolved_title}' ({len(doc)} pages)...")
+    COVERS_DIR.mkdir(parents=True, exist_ok=True)
+    book_id = f"pdf-{slugify(resolved_title)}"
+    cover_rel = ""
+    if len(doc) > 0:
+        try:
+            pix = doc[0].get_pixmap(matrix=pymupdf.Matrix(1.1, 1.1), alpha=False)
+            cover_path = COVERS_DIR / f"{book_id}.jpg"
+            pix.save(str(cover_path), jpg_quality=82)
+            cover_rel = f"covers/{book_id}.jpg"
+        except Exception as exc:
+            print(f"  -> Cover render skipped: {exc}")
+
     body_left, body_right, body_size = estimate_book_layout(doc)
     chapters = extract_chapters_via_toc(doc, body_left, body_right, body_size)
     if not chapters:
@@ -374,7 +387,6 @@ def process_pdf(pdf_path: Path, title: str | None, author: str | None, year: int
         return None
 
     EXTRACTED_DIR.mkdir(parents=True, exist_ok=True)
-    book_id = f"pdf-{slugify(resolved_title)}"
     txt_out = EXTRACTED_DIR / f"{book_id}.txt"
     txt_out.write_text(
         "\n\n".join(f"=== {ch['roman']}: {ch['title']} ===\n\n" + "\n\n".join(ch["paragraphs"]) for ch in chapters),
@@ -388,7 +400,7 @@ def process_pdf(pdf_path: Path, title: str | None, author: str | None, year: int
     first_quote = next((p for p in all_paras if 45 <= len(p) <= 170 and not WATERMARK_RE.search(p)), all_paras[0][:150])
 
     print(f"  -> {len(chapters)} chapters, {len(all_paras)} paragraphs, ~{total_words:,} words")
-    return {
+    book_entry = {
         "id": book_id,
         "title": resolved_title,
         "author": resolved_author,
@@ -400,6 +412,9 @@ def process_pdf(pdf_path: Path, title: str | None, author: str | None, year: int
         "synopsis": f"{resolved_title} by {resolved_author} ({len(chapters)} chapters, ~{total_words:,} words).",
         "chapters": chapters,
     }
+    if cover_rel:
+        book_entry["coverImage"] = cover_rel
+    return book_entry
 
 
 def main() -> None:
