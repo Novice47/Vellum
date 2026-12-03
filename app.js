@@ -120,18 +120,12 @@
     openSearchBtn: $('openSearchBtn'),
 
     heroSection: $('heroSection'),
-    heroTitle: $('heroTitle'),
-    heroAuthor: $('heroAuthor'),
-    heroQuote: $('heroQuote'),
-    heroSynopsis: $('heroSynopsis'),
     heroReadBtn: $('heroReadBtn'),
-    heroInspectBtn: $('heroInspectBtn'),
-    heroRotateBtn: $('heroRotateBtn'),
+    heroReadBtnLabel: $('heroReadBtnLabel'),
+    heroExploreBtn: $('heroExploreBtn'),
     heroStage: $('heroStage'),
-    statBooksCount: $('statBooksCount'),
-    statOpenStacksCount: $('statOpenStacksCount'),
-    statMinutesRead: $('statMinutesRead'),
-    statHighlightsCount: $('statHighlightsCount'),
+    heroFeaturedTitle: $('heroFeaturedTitle'),
+    heroFeaturedAuthor: $('heroFeaturedAuthor'),
 
     continueSection: $('continueSection'),
     continueGrid: $('continueGrid'),
@@ -192,6 +186,7 @@
     toggleBookmarkBtn: $('toggleBookmarkBtn'),
     toggleAmbientBtn: $('toggleAmbientBtn'),
     toggleFocusModeBtn: $('toggleFocusModeBtn'),
+    restartBookBtn: $('restartBookBtn'),
     toggleTypographyBtn: $('toggleTypographyBtn'),
     readerArticle: $('readerArticle'),
     chapterRoman: $('chapterRoman'),
@@ -385,6 +380,11 @@
     return Math.max(1, Math.round(words / 200));
   }
 
+  function getBookContentSignature(book) {
+    if (!book?.chapters?.length) return '';
+    return `${book.chapters.length}:${book.chapters.slice(0, 6).map((c) => c.title).join('|').slice(0, 80)}`;
+  }
+
   function getBookProgressPct(book) {
     const prog = state.progress[book.id];
     if (!prog) return 0;
@@ -394,6 +394,14 @@
     const chapterWeight = 100 / total;
     const partial = (prog.scrollPct || 0) / 100;
     return Math.min(99, Math.round(completed * chapterWeight + partial * chapterWeight));
+  }
+
+  function getBookReadingStatus(book) {
+    const prog = state.progress[book.id];
+    if (!prog) return 'Not Started';
+    const pct = getBookProgressPct(book);
+    if (pct >= 100) return 'Completed';
+    return 'Currently Reading';
   }
 
   function showToast(msg) {
@@ -498,33 +506,28 @@
 
   /* ---------- Hero & Library Rendering ---------- */
   function renderHero() {
-    const book = NOVELS[spotlightIndex % NOVELS.length];
-    els.heroTitle.textContent = book.title;
-    els.heroAuthor.textContent = `by ${book.author} · ${book.year}`;
-    els.heroQuote.textContent = `“${book.quote}”`;
-    els.heroSynopsis.textContent = book.synopsis;
-    els.heroStage.innerHTML = buildCoverHtml(book);
+    const entries = Object.entries(state.progress || {})
+      .sort((a, b) => (b[1].lastReadAt || 0) - (a[1].lastReadAt || 0));
+    const recentEntry = entries.find(([id]) => Boolean(findBookById(id)));
+    const hasProgress = Boolean(recentEntry);
+    const featuredBook = hasProgress ? findBookById(recentEntry[0]) : NOVELS[0];
+    if (!featuredBook) return;
+
+    els.heroStage.innerHTML = buildCoverHtml(featuredBook);
     window.VellumCovers?.observeCovers(els.heroStage, findBookById);
+    els.heroFeaturedTitle.textContent = featuredBook.title;
+    els.heroFeaturedAuthor.textContent = `by ${featuredBook.author}${featuredBook.year ? ` · ${featuredBook.year}` : ''}`;
 
-    const prog = state.progress[book.id];
-    els.heroReadBtn.querySelector('span').textContent = prog ? 'Continue Edition' : 'Begin Reading';
-
-    els.heroReadBtn.onclick = () => openReader(book.id, prog ? prog.chapterIndex : 0);
-    els.heroInspectBtn.onclick = () => openDossier(book.id);
-    els.heroStage.onclick = () => openReader(book.id, prog ? prog.chapterIndex : 0);
-
-    // Live stats
-    els.statBooksCount.textContent = NOVELS.length;
-    if (stacksState.numFound > 0) {
-      els.statOpenStacksCount.textContent = `${stacksState.numFound.toLocaleString()}+`;
-    }
-    const mins = Math.floor(state.totalSecondsRead / 60);
-    els.statMinutesRead.textContent = mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
-    const studio = window.VellumHighlighter?.getStudio();
-    const totalSaved = studio
-      ? studio.highlights.length + studio.quotations.length + studio.vocabulary.length
-      : state.notes.length;
-    els.statHighlightsCount.textContent = totalSaved;
+    els.heroReadBtnLabel.textContent = hasProgress ? 'Continue Reading' : 'Start Reading';
+    const launchHeroBook = () => openReader(featuredBook.id, null, { resumeSaved: true });
+    els.heroReadBtn.onclick = launchHeroBook;
+    els.heroStage.onclick = launchHeroBook;
+    els.heroStage.onkeydown = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        launchHeroBook();
+      }
+    };
   }
 
   function renderHeaderState() {
@@ -572,25 +575,27 @@
       const pct = getBookProgressPct(book);
       const chIdx = prog.chapterIndex || 0;
       const chLabel = book.chapters?.[chIdx]?.roman || `Chapter ${chIdx + 1}`;
+      const pageHint = prog.pageNumber > 1 ? ` · Page ${prog.pageNumber}` : '';
       return `
-        <button class="continue-card" data-open-book="${book.id}" data-open-chapter="${chIdx}">
+        <button class="continue-card" data-open-book="${book.id}">
           <div class="continue-mini-cover" style="background:${book.cover.bg}; color:${book.cover.accent};">
             ${escapeHtml(book.title.slice(0, 2).toUpperCase())}
           </div>
           <div class="continue-info">
             <h3 class="continue-title">${escapeHtml(book.title)}</h3>
-            <div class="continue-meta">${escapeHtml(chLabel)} · ${pct}% complete</div>
+            <div class="continue-meta">${escapeHtml(chLabel)}${pageHint} · ${pct}%</div>
             <div class="mini-progress-track">
               <div class="mini-progress-fill" style="width:${pct}%"></div>
             </div>
           </div>
+          <span class="continue-cta-pill">Continue Reading</span>
         </button>
       `;
     }).join('');
 
     els.continueGrid.querySelectorAll('.continue-card').forEach((card) => {
       card.addEventListener('click', () => {
-        openReader(card.dataset.openBook, Number(card.dataset.openChapter));
+        openReader(card.dataset.openBook, null, { resumeSaved: true });
       });
     });
   }
@@ -657,11 +662,13 @@
     const words = getBookWordCount(book);
     const mins = words > 0 ? getReadingMinutes(words) : null;
     const pct = getBookProgressPct(book);
+    const status = getBookReadingStatus(book);
     const isSaved = state.shelf.includes(book.id);
     const prog = state.progress[book.id];
-    const footerStat = pct > 0
-      ? `${pct}% read`
-      : (mins ? `${mins} min read` : 'Full Edition');
+    const hasStarted = Boolean(prog);
+    const footerStat = mins ? `~${mins} min (est.)` : 'Full Edition';
+    const statusCls = status === 'Completed' ? 'completed' : (status === 'Currently Reading' ? 'reading' : '');
+    const readBtnLabel = status === 'Completed' ? 'Read Again' : (hasStarted ? 'Continue Reading' : 'Read');
 
     return `
       <article class="book-card">
@@ -685,13 +692,24 @@
           <p class="card-author">${escapeHtml(book.author)}${book.year ? ` · ${book.year}` : ''}</p>
           ${formatRatingBadgeHtml(book.id)}
           <p class="card-blurb">${escapeHtml(book.synopsis)}</p>
+          <div class="card-progress-wrap">
+            <div class="card-status-row">
+              <span class="card-status-pill ${statusCls}">${status}</span>
+              ${hasStarted ? `<span>${pct}%</span>` : ''}
+            </div>
+            ${hasStarted ? `
+              <div class="mini-progress-track">
+                <div class="mini-progress-fill" style="width:${pct}%"></div>
+              </div>
+            ` : ''}
+          </div>
         </div>
 
         <div class="card-footer">
           <span>${footerStat}</span>
           <div class="card-actions">
             <button class="card-info-link" data-inspect-book="${book.id}">Details</button>
-            <button class="card-read-link" data-read-book="${book.id}">${prog ? 'Resume' : 'Read'}</button>
+            <button class="card-read-link" data-read-book="${book.id}">${readBtnLabel}</button>
           </div>
         </div>
       </article>
@@ -701,9 +719,7 @@
   function wireBookCardActions(containerEl) {
     containerEl.querySelectorAll('[data-read-book]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const id = btn.dataset.readBook;
-        const prog = state.progress[id];
-        openReader(id, prog ? prog.chapterIndex : 0);
+        openReader(btn.dataset.readBook, null, { resumeSaved: true });
       });
     });
 
@@ -1225,6 +1241,7 @@
         <div class="hero-cta-row" style="margin-bottom:0">
           <button class="btn-primary" id="dossierStartBtn">${state.progress[book.id] ? 'Continue Reading' : 'Begin Reading'}</button>
           <button class="btn-secondary" id="dossierShelfBtn">${state.shelf.includes(book.id) ? 'Saved on Shelf' : 'Save to Shelf'}</button>
+          ${state.progress[book.id] ? `<button class="btn-ghost" id="dossierRestartBtn">Restart from Beginning</button>` : ''}
         </div>
         ${(() => {
           const similar = getSimilarBooks(book, 4);
@@ -1272,7 +1289,12 @@
 
     $('dossierStartBtn').addEventListener('click', () => {
       closeDossier();
-      openReader(book.id, prog.chapterIndex || 0);
+      openReader(book.id, null, { resumeSaved: true });
+    });
+
+    $('dossierRestartBtn')?.addEventListener('click', () => {
+      closeDossier();
+      restartBookProgress(book.id);
     });
 
     $('dossierShelfBtn').addEventListener('click', () => {
@@ -1286,7 +1308,99 @@
   }
 
   /* ---------- Reader Sanctuary Engine ---------- */
-  async function openReader(bookId, chapterIdx = 0) {
+  let progressDebounceTimer = null;
+  let periodicSaveCounter = 0;
+
+  function buildProgressSnapshot(book) {
+    if (!book || !book.chapters?.length) return null;
+    const prev = state.progress[book.id] || {};
+    const layout = getNormalizedLayout();
+    const isPaginated = (layout === 'page1' || layout === 'page2') && !bilingualMode;
+
+    let pct = 0;
+    if (isPaginated) {
+      const endPage = Math.min(totalPages, currentPageIdx + pagesPerView);
+      pct = Math.min(100, Math.max(0, Math.round((endPage / totalPages) * 100)));
+    } else {
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      pct = docHeight > 0 ? Math.min(100, Math.max(0, Math.round((window.scrollY / docHeight) * 100))) : 100;
+    }
+
+    const completed = Array.isArray(prev.completedChapters) ? [...prev.completedChapters] : [];
+    if (pct >= 88 && !completed.includes(activeChapterIdx)) {
+      completed.push(activeChapterIdx);
+    }
+
+    return {
+      bookId: book.id,
+      bookTitle: book.title,
+      chapterIndex: activeChapterIdx,
+      pageNumber: isPaginated ? (currentPageIdx + 1) : (prev.pageNumber || 1),
+      scrollY: isPaginated ? 0 : Math.max(0, Math.round(window.scrollY)),
+      scrollPct: pct,
+      completedChapters: completed,
+      totalChapters: book.chapters.length,
+      contentSignature: getBookContentSignature(book),
+      lastReadAt: Date.now()
+    };
+  }
+
+  function flushBookProgress() {
+    if (currentView !== 'reader' || !activeBookId) return;
+    const book = findBookById(activeBookId);
+    const snap = buildProgressSnapshot(book);
+    if (!snap) return;
+    state.progress[book.id] = snap;
+    saveState();
+  }
+
+  function debouncedSaveBookProgress() {
+    clearTimeout(progressDebounceTimer);
+    progressDebounceTimer = setTimeout(() => {
+      flushBookProgress();
+    }, 280);
+  }
+
+  function restoreReadingPosition(book, prog) {
+    if (!prog || !book?.chapters?.length) return;
+    const sig = getBookContentSignature(book);
+    if (prog.contentSignature && prog.contentSignature !== sig) {
+      // Chapter structure changed; do not restore outdated scroll/page offset
+      return;
+    }
+
+    requestAnimationFrame(() => {
+      const layout = getNormalizedLayout();
+      const isPaginated = (layout === 'page1' || layout === 'page2') && !bilingualMode;
+      if (isPaginated && prog.pageNumber > 1) {
+        let targetIdx = Math.max(0, prog.pageNumber - 1);
+        if (targetIdx >= totalPages) targetIdx = Math.max(0, totalPages - pagesPerView);
+        if (pagesPerView === 2 && targetIdx % 2 !== 0) targetIdx = Math.max(0, targetIdx - 1);
+        currentPageIdx = targetIdx;
+        applyBookPageOffset();
+      } else if (!isPaginated && prog.scrollY > 0) {
+        window.scrollTo({ top: prog.scrollY, behavior: 'instant' });
+        updateScrollMetrics();
+      } else if (!isPaginated && prog.scrollPct > 0) {
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        if (docHeight > 0) {
+          window.scrollTo({ top: Math.round((docHeight * prog.scrollPct) / 100), behavior: 'instant' });
+          updateScrollMetrics();
+        }
+      }
+    });
+  }
+
+  function restartBookProgress(bookId) {
+    const book = findBookById(bookId);
+    if (!book) return;
+    delete state.progress[bookId];
+    saveState();
+    showToast(`Restarted “${book.title}” from Chapter I`);
+    openReader(bookId, 0, { resumeSaved: false });
+  }
+
+  async function openReader(bookId, explicitChapterIdx = null, { resumeSaved = false } = {}) {
     const book = findBookById(bookId);
     if (!book) return;
 
@@ -1334,28 +1448,53 @@
       }
     }
 
-    activeChapterIdx = Math.max(0, Math.min(chapterIdx, book.chapters.length - 1));
+    const savedProg = state.progress[bookId];
+    const sig = getBookContentSignature(book);
+    const canResume = Boolean(
+      savedProg &&
+      (explicitChapterIdx === null || resumeSaved) &&
+      (!savedProg.contentSignature || savedProg.contentSignature === sig)
+    );
+
+    const targetChapterIdx = explicitChapterIdx !== null
+      ? explicitChapterIdx
+      : (canResume ? (savedProg.chapterIndex || 0) : 0);
+
+    activeChapterIdx = Math.max(0, Math.min(targetChapterIdx, book.chapters.length - 1));
 
     if (!state.progress[bookId]) {
       state.progress[bookId] = {
+        bookId: book.id,
+        bookTitle: book.title,
         chapterIndex: activeChapterIdx,
+        pageNumber: 1,
+        scrollY: 0,
         scrollPct: 0,
         completedChapters: [],
         totalChapters: book.chapters.length,
+        contentSignature: sig,
         lastReadAt: Date.now()
       };
-    } else {
+      saveState();
+    } else if (explicitChapterIdx !== null && explicitChapterIdx !== savedProg.chapterIndex) {
       state.progress[bookId].chapterIndex = activeChapterIdx;
-      state.progress[bookId].totalChapters = book.chapters.length;
+      state.progress[bookId].pageNumber = 1;
+      state.progress[bookId].scrollY = 0;
+      state.progress[bookId].scrollPct = 0;
       state.progress[bookId].lastReadAt = Date.now();
+      saveState();
     }
-    saveState();
 
     renderChapter();
+    if (canResume && (explicitChapterIdx === null || explicitChapterIdx === savedProg.chapterIndex)) {
+      restoreReadingPosition(book, savedProg);
+    }
     startReadingTimer();
   }
 
   function exitReader() {
+    flushBookProgress();
+    clearTimeout(progressDebounceTimer);
     stopReadingTimer();
     closeAllPanelsAndDrawers();
     hideSelectionPopover();
@@ -1568,15 +1707,7 @@
     const pct = Math.min(100, Math.max(0, Math.round((endPage / totalPages) * 100)));
     els.readingProgressFill.style.width = `${pct}%`;
     els.statusScrollPct.textContent = `${pct}%`;
-    const prog = state.progress[activeBookId];
-    if (prog) {
-      prog.scrollPct = pct;
-      prog.lastReadAt = Date.now();
-      if (pct >= 88 && !prog.completedChapters.includes(activeChapterIdx)) {
-        prog.completedChapters.push(activeChapterIdx);
-      }
-      saveState();
-    }
+    flushBookProgress();
   }
 
   function turnBookPage(direction) {
@@ -1605,9 +1736,20 @@
     activeChapterIdx = idx;
     translatedChapterData = null;
     translatedParagraphOverrides = {};
-    state.progress[book.id].chapterIndex = idx;
-    state.progress[book.id].scrollPct = 0;
-    state.progress[book.id].lastReadAt = Date.now();
+    currentPageIdx = 0;
+    const prev = state.progress[book.id] || {};
+    state.progress[book.id] = {
+      ...prev,
+      bookId: book.id,
+      bookTitle: book.title,
+      chapterIndex: idx,
+      pageNumber: 1,
+      scrollY: 0,
+      scrollPct: 0,
+      totalChapters: book.chapters.length,
+      contentSignature: getBookContentSignature(book),
+      lastReadAt: Date.now()
+    };
     saveState();
     renderChapter();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1635,16 +1777,8 @@
       els.timerEstRemaining.textContent = minsLeft === 0 ? '0 min' : `~${minsLeft} min (est.)`;
     }
 
-    // Save progress & mark chapter completed at 88%+
-    const prog = state.progress[book.id];
-    if (prog) {
-      prog.scrollPct = pct;
-      prog.lastReadAt = Date.now();
-      if (pct >= 88 && !prog.completedChapters.includes(activeChapterIdx)) {
-        prog.completedChapters.push(activeChapterIdx);
-      }
-      saveState();
-    }
+    // Debounced automatic reading position save
+    debouncedSaveBookProgress();
 
     // Auto-hide reader toolbar on scroll down
     if (scrollTop > 120 && scrollTop > lastScrollY + 6) {
@@ -1681,10 +1815,16 @@
 
   function startReadingTimer() {
     stopReadingTimer();
+    periodicSaveCounter = 0;
     readingTimerInterval = setInterval(() => {
       if (currentView === 'reader' && !document.hidden) {
         state.totalSecondsRead += 5;
-        saveState();
+        periodicSaveCounter += 1;
+        if (periodicSaveCounter % 3 === 0) {
+          flushBookProgress();
+        } else {
+          saveState();
+        }
       }
     }, 5000);
   }
@@ -2432,10 +2572,21 @@
       fetchOpenStacksBooks({ reset: false });
     });
 
-    // Hero rotate
-    els.heroRotateBtn.addEventListener('click', () => {
-      spotlightIndex = (spotlightIndex + 1) % NOVELS.length;
-      renderHero();
+    // Hero Explore Library CTA
+    els.heroExploreBtn?.addEventListener('click', () => {
+      setActiveView('library');
+      els.catalogSection?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    // Restart book from beginning
+    els.restartBookBtn?.addEventListener('click', () => {
+      if (activeBookId) restartBookProgress(activeBookId);
+    });
+
+    // Persist progress when navigating away or hiding tab
+    window.addEventListener('pagehide', flushBookProgress);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) flushBookProgress();
     });
 
     // Search, filter & sort

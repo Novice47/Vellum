@@ -2912,6 +2912,73 @@ mark.hl-mark.hl-pulse {
   transform: scale(1.15);
 }
 
+/* Redesigned Hero Featured Book Caption */
+.hero-stage-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.hero-featured-caption {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hero-caption-title {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.hero-caption-author {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+/* Book Card Progress Bar & Status */
+.card-progress-wrap {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.card-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-family: var(--font-mono);
+}
+
+.card-status-pill {
+  color: var(--ink-muted);
+}
+
+.card-status-pill.reading {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.card-status-pill.completed {
+  color: #3E7B56;
+  font-weight: 600;
+}
+
+.continue-cta-pill {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent);
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  flex-shrink: 0;
+}
+
 @layer responsive {
   @media (max-width: 1360px) {
     .reader-icon-btn .btn-label {
@@ -3056,6 +3123,73 @@ mark.hl-mark.hl-pulse {
 
 .star-btn:hover {
   transform: scale(1.15);
+}
+
+/* Redesigned Hero Featured Book Caption */
+.hero-stage-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.hero-featured-caption {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hero-caption-title {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.hero-caption-author {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+/* Book Card Progress Bar & Status */
+.card-progress-wrap {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.card-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-family: var(--font-mono);
+}
+
+.card-status-pill {
+  color: var(--ink-muted);
+}
+
+.card-status-pill.reading {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.card-status-pill.completed {
+  color: #3E7B56;
+  font-weight: 600;
+}
+
+.continue-cta-pill {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent);
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  flex-shrink: 0;
 }
 
 @layer responsive {

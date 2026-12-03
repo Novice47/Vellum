@@ -77,65 +77,37 @@
 
   <!-- ======================== LIBRARY & SHELF VIEW ======================== -->
   <main class="library-view" id="libraryView">
-    <!-- Editorial Hero Spotlight -->
+    <!-- Editorial Hero Section -->
     <section class="hero-section" id="heroSection">
       <div class="hero-grid">
         <div class="hero-copy">
           <div class="eyebrow">
             <span class="eyebrow-ornament">❦</span>
-            <span>Curated Folio · Featured Edition</span>
+            <span>Vellum Literary Sanctuary</span>
           </div>
-          <h1 class="hero-title" id="heroTitle">The Great Gatsby</h1>
-          <p class="hero-author" id="heroAuthor">by F. Scott Fitzgerald · 1925</p>
-          <blockquote class="hero-quote" id="heroQuote">
-            “So we beat on, boats against the current, borne back ceaselessly into the past.”
-          </blockquote>
-          <p class="hero-synopsis" id="heroSynopsis">
-            A luminous portrait of the Jazz Age, where Long Island mansions glitter over the bay and one man's boundless devotion collides with the careless shimmer of old wealth.
+          <h1 class="hero-title" id="heroHeadline">Every great story deserves a place to be remembered.</h1>
+          <p class="hero-synopsis" id="heroDescription">
+            Discover timeless literature, immerse yourself in meaningful stories, and build your own personal reading journey.
           </p>
           <div class="hero-cta-row">
             <button class="btn-primary" id="heroReadBtn">
-              <span>Begin Reading</span>
+              <span id="heroReadBtnLabel">Start Reading</span>
               <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                 <path d="M5 12h14M13 5l7 7-7 7"/>
               </svg>
             </button>
-            <button class="btn-secondary" id="heroInspectBtn">Inspect Edition</button>
-            <button class="btn-ghost" id="heroRotateBtn" title="Spotlight another classic">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-                <path d="M3 3v5h5"/>
-                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
-                <path d="M16 16h5v5"/>
-              </svg>
-              <span>Another Spotlight</span>
-            </button>
-          </div>
-          <div class="hero-stats-bar">
-            <div class="stat-item">
-              <span class="stat-val" id="statBooksCount">12</span>
-              <span class="stat-lbl">Curated Editions</span>
-            </div>
-            <div class="stat-divider"></div>
-            <div class="stat-item">
-              <span class="stat-val" id="statOpenStacksCount">2,200+</span>
-              <span class="stat-lbl">Free Library API</span>
-            </div>
-            <div class="stat-divider"></div>
-            <div class="stat-item">
-              <span class="stat-val" id="statMinutesRead">0m</span>
-              <span class="stat-lbl">Time Read</span>
-            </div>
-            <div class="stat-divider"></div>
-            <div class="stat-item">
-              <span class="stat-val" id="statHighlightsCount">0</span>
-              <span class="stat-lbl">Margin Notes</span>
-            </div>
+            <button class="btn-secondary" id="heroExploreBtn">Explore Library</button>
           </div>
         </div>
 
-        <div class="hero-stage" id="heroStage">
-          <!-- Interactive 3D Showcase Book rendered by JS -->
+        <div class="hero-stage-col">
+          <div class="hero-stage" id="heroStage" role="button" tabindex="0" aria-label="Open featured book">
+            <!-- Interactive 3D Showcase Book rendered by JS -->
+          </div>
+          <div class="hero-featured-caption" id="heroBookCaption">
+            <span class="hero-caption-title" id="heroFeaturedTitle"></span>
+            <span class="hero-caption-author" id="heroFeaturedAuthor"></span>
+          </div>
         </div>
       </div>
     </section>
@@ -397,6 +369,14 @@
             <circle cx="12" cy="12" r="3"/>
             <path d="M3 12h2M19 12h2M12 3v2M12 19v2"/>
           </svg>
+        </button>
+
+        <button class="reader-icon-btn" id="restartBookBtn" title="Restart book from Chapter I" aria-label="Restart book from beginning">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+          <span class="btn-label">Restart</span>
         </button>
 
         <button class="reader-icon-btn" id="toggleTypographyBtn" title="Typography & Theme (S)" aria-label="Typography settings">
